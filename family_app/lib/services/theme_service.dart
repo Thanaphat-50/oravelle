@@ -328,7 +328,10 @@ class ThemeService {
       catalog.value = null;
       downloads.value = const {};
       await _loadState(userId);
+      await _cleanupPartialDownloads(userId);
     }
+
+    AppTheming.setStandardIcons(_state['standard_icons'] == true);
 
     final String? active = _state['active'] as String?;
 
@@ -358,6 +361,40 @@ class ThemeService {
     } catch (_) {
       // ออฟไลน์ → ใช้สถานะในเครื่องตามนโยบายด้านบน
     }
+  }
+
+  // แอปปิดระหว่างดาวน์โหลด → โฟลเดอร์ชั่วคราวค้าง: ลบทิ้ง (ชุดธีมที่ใช้อยู่ไม่ถูกแตะ)
+  static Future<void> _cleanupPartialDownloads(int userId) async {
+    try {
+      final Directory packs = Directory(
+        '${(await _accountDir(userId)).path}${Platform.pathSeparator}packs',
+      );
+
+      if (!await packs.exists()) return;
+
+      await for (final FileSystemEntity entity in packs.list(recursive: true)) {
+        if (entity is Directory &&
+            entity.path
+                .split(Platform.pathSeparator)
+                .last
+                .startsWith('.tmp-')) {
+          await entity.delete(recursive: true).catchError((_) => entity);
+        }
+      }
+    } catch (e) {
+      AppLog.warn('Theme temp cleanup failed', e);
+    }
+  }
+
+  // ใช้ไอคอนมาตรฐานแทนชุดไอคอนของธีม (ตั้งต่อบัญชีในเครื่องนี้)
+  static bool get standardIcons => _state['standard_icons'] == true;
+
+  static Future<void> setStandardIcons(bool value) async {
+    _state['standard_icons'] = value;
+
+    await _saveState();
+
+    AppTheming.setStandardIcons(value);
   }
 
   static bool _withinOfflineGrace(String slug) {

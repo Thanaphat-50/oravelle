@@ -84,6 +84,24 @@ class ThemedIcon extends StatelessWidget {
         Icons.notifications_none,
         Icons.notifications_none_sharp,
       ],
+      ThemeSlot.back => const [
+        Icons.arrow_back_rounded,
+        Icons.arrow_back_rounded,
+        Icons.arrow_back,
+        Icons.arrow_back_sharp,
+      ],
+      ThemeSlot.compose => const [
+        Icons.add_rounded,
+        Icons.add_rounded,
+        Icons.add,
+        Icons.add_sharp,
+      ],
+      ThemeSlot.send => const [
+        Icons.send_rounded,
+        Icons.send_rounded,
+        Icons.send,
+        Icons.send_sharp,
+      ],
     };
 
     if (!selected) {
@@ -91,7 +109,10 @@ class ThemedIcon extends StatelessWidget {
       return switch (slot) {
         ThemeSlot.search ||
         ThemeSlot.chat ||
-        ThemeSlot.bell => style == ThemeIconStyle.rounded ? set[0] : set[2],
+        ThemeSlot.bell ||
+        ThemeSlot.back ||
+        ThemeSlot.compose ||
+        ThemeSlot.send => style == ThemeIconStyle.rounded ? set[0] : set[2],
         _ => set[0],
       };
     }
@@ -111,18 +132,33 @@ class ThemedIcon extends StatelessWidget {
 
     final double iconSize = size ?? IconTheme.of(context).size ?? 24;
 
-    if (file != null) {
-      return Semantics(
-        label: semanticLabel,
-        child: ImageIcon(FileImage(File(file)), size: iconSize, color: color),
-      );
-    }
-
-    return Icon(
+    final Widget standard = Icon(
       material(slot, spec.iconStyle, selected),
       size: iconSize,
       color: color,
       semanticLabel: semanticLabel,
+    );
+
+    // ไอคอนของธีม (ภาพขาวพื้นใส ระบายสีตามสถานะ: เลือก/ไม่เลือก/ปิดใช้ มาจาก IconTheme ของปุ่ม)
+    // ผู้ใช้เลือก "ใช้ไอคอนมาตรฐาน" / ไม่มีไฟล์ / ไฟล์เสีย → ไอคอนมาตรฐาน
+    if (file == null || AppTheming.useStandardIcons) return standard;
+
+    return Semantics(
+      label: semanticLabel,
+      child: SizedBox(
+        width: iconSize,
+        height: iconSize,
+        child: Image.file(
+          File(file),
+          width: iconSize,
+          height: iconSize,
+          color: color ?? IconTheme.of(context).color,
+          colorBlendMode: BlendMode.srcIn,
+          filterQuality: FilterQuality.medium,
+          gaplessPlayback: true,
+          errorBuilder: (context, error, stackTrace) => standard,
+        ),
+      ),
     );
   }
 }

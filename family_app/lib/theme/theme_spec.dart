@@ -23,7 +23,10 @@ enum ThemeSlot {
   activity('nav_activity'),
   search('search'),
   chat('chat'),
-  bell('bell');
+  bell('bell'),
+  back('back'),
+  compose('compose'),
+  send('send');
 
   final String key;
 

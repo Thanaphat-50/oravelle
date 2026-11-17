@@ -14,6 +14,7 @@ import '../services/social_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/compose_speed_dial.dart';
 import '../widgets/like_heart.dart';
+import '../theme/theme_spec.dart';
 import '../theme/themed_widgets.dart';
 import '../widgets/comment_media.dart';
 import '../widgets/comment_sheet.dart';
@@ -2151,7 +2152,7 @@ class _FeedPageState extends State<FeedPage> {
             isLabelVisible: hasDraft,
             smallSize: 10,
             backgroundColor: AppColors.warm,
-            child: const Icon(Icons.add_rounded, size: 30),
+            child: const ThemedIcon(ThemeSlot.compose, size: 30),
           ),
         );
       },

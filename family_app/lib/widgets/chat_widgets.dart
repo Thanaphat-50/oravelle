@@ -5,6 +5,8 @@ import 'package:image_picker/image_picker.dart';
 
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_spec.dart';
+import '../theme/themed_widgets.dart';
 import 'chat_media.dart';
 import 'user_avatar.dart';
 
@@ -547,11 +549,17 @@ class ChatComposer extends StatelessWidget {
                       disabledBackgroundColor: AppColors.border,
                       minimumSize: const Size(48, 48),
                     ),
-                    icon: Icon(
-                      showMic ? Icons.mic_rounded : Icons.send_rounded,
-                      color: AppColors.onPrimary,
-                      size: 22,
-                    ),
+                    icon: showMic
+                        ? Icon(
+                            Icons.mic_rounded,
+                            color: AppColors.onPrimary,
+                            size: 22,
+                          )
+                        : ThemedIcon(
+                            ThemeSlot.send,
+                            color: AppColors.onPrimary,
+                            size: 22,
+                          ),
                   ),
                 ],
               ),

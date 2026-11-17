@@ -19,6 +19,19 @@ class AppTheming {
   // ห้องแชทที่ตั้งพื้นหลังเองไว้: true = ใช้พื้นหลังของธีมแทน (ผู้ใช้เลือกตอนเปิดใช้ธีม)
   static bool _preferThemeChat = false;
 
+  // ใช้ไอคอนมาตรฐานแทนชุดไอคอนของธีม (ยังใช้สี/พื้นหลังของธีม) — ตั้งต่อบัญชี
+  static bool _standardIcons = false;
+
+  static bool get useStandardIcons => _standardIcons;
+
+  static void setStandardIcons(bool value) {
+    if (_standardIcons == value) return;
+
+    _standardIcons = value;
+
+    _changed();
+  }
+
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
   static AppThemeSpec get active => _active;
@@ -69,6 +82,7 @@ class AppTheming {
     _active = AppThemeSpec.lavender;
     _trial = null;
     _preferThemeChat = false;
+    _standardIcons = false;
 
     _changed();
   }

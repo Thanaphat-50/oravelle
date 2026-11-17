@@ -2,6 +2,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'theme_spec.dart';
+import 'themed_widgets.dart';
+
 // =======================================================
 // ชุดสีของแอป (โหมดสว่าง / โหมดมืด)
 //
@@ -282,6 +285,11 @@ class AppTheme {
       cardColor: p.surface,
       dividerColor: p.border,
       iconTheme: IconThemeData(color: p.navy),
+
+      // ปุ่มย้อนกลับใน AppBar ทุกหน้า: ไอคอนตามธีม (ตำแหน่ง/พื้นที่กด/ป้าย "ย้อนกลับ" เดิม)
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (context) => const ThemedIcon(ThemeSlot.back),
+      ),
 
       // =================================================
       // TYPOGRAPHY
