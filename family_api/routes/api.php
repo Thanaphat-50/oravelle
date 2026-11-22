@@ -708,6 +708,17 @@ Route::middleware('auth:sanctum')->group(function () {
         'ship'
     ]);
 
+    // ติดตามพัสดุ (ข้อมูลจากร้านค้า ไม่ได้ดึงจากบริษัทขนส่ง) / ร้านเพิ่ม-แก้ข้อมูลการจัดส่ง
+    Route::get('/orders/{order}/tracking', [
+        OrderController::class,
+        'tracking'
+    ]);
+
+    Route::put('/orders/{order}/shipment', [
+        OrderController::class,
+        'updateShipment'
+    ])->middleware('throttle:ugc');
+
     Route::post('/orders/{order}/reviews', [
         OrderController::class,
         'review'

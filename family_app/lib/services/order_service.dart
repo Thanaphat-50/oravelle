@@ -98,6 +98,38 @@ class OrderService {
     return ApiHelper.decode(response);
   }
 
+  // หน้าติดตามพัสดุ: ข้อมูลจากร้านค้าและการดำเนินการในแอป (ไม่ได้ถามบริษัทขนส่ง)
+  static Future<Map<String, dynamic>> getTracking(int orderId) async {
+    final headers = await _headers();
+
+    final response = await ApiHelper.request(
+      () => http.get(
+        Uri.parse('$baseUrl/orders/$orderId/tracking'),
+        headers: headers,
+      ),
+    );
+
+    return ApiHelper.decode(response);
+  }
+
+  // ร้าน: เพิ่ม/แก้ข้อมูลการจัดส่ง {carrier, carrier_name, tracking_number, shipped_on, note, version}
+  static Future<Map<String, dynamic>> saveShipment(
+    int orderId,
+    Map<String, dynamic> fields,
+  ) async {
+    final headers = await _headers();
+
+    final response = await ApiHelper.request(
+      () => http.put(
+        Uri.parse('$baseUrl/orders/$orderId/shipment'),
+        headers: {...headers, 'Content-Type': 'application/json'},
+        body: jsonEncode(fields),
+      ),
+    );
+
+    return ApiHelper.decode(response);
+  }
+
   // action: accept, confirm-payment, reject-slip, ship, received, cancel
   static Future<Map<String, dynamic>> act(
     int orderId,

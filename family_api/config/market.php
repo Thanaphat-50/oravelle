@@ -76,16 +76,43 @@ return [
     // วิธีรับสินค้าที่ต้องกรอกที่อยู่
     'address_methods' => ['shipping', 'delivery'],
 
-    // บริษัทขนส่งที่ร้านเลือกตอนกด "ส่งสินค้าแล้ว"
+    // บริษัทขนส่งที่ร้านเลือก (ข้อมูลการจัดส่ง / ตอนกด "ส่งสินค้าแล้ว")
     // tracking = true → ต้องกรอกเลขพัสดุ
     // methods = ใช้กับวิธีรับสินค้าแบบไหน (ส่งพัสดุ / ส่งถึงบ้าน)
+    // tracking_url = หน้าติดตามบนเว็บไซต์ทางการที่รับเลขพัสดุใน URL ({number} = เลขพัสดุที่เข้ารหัสแล้ว)
+    // tracking_home = หน้าติดตามหลัก (เว็บไม่รับเลขใน URL → ผู้ใช้คัดลอกเลขไปวางเอง)
+    // ตรวจกับเว็บไซต์จริงแล้วเมื่อ 2026-11-22 (ดู docs/order-tracking.md) — ห้ามสร้างลิงก์จากชื่อที่ร้านพิมพ์เอง
     'carriers' => [
-        'thailand_post' => ['label' => 'ไปรษณีย์ไทย', 'tracking' => true, 'methods' => ['shipping']],
-        'flash' => ['label' => 'Flash Express', 'tracking' => true, 'methods' => ['shipping']],
-        'kex' => ['label' => 'KEX (Kerry Express)', 'tracking' => true, 'methods' => ['shipping']],
-        'jt' => ['label' => 'J&T Express', 'tracking' => true, 'methods' => ['shipping']],
-        'spx' => ['label' => 'SPX Express', 'tracking' => true, 'methods' => ['shipping']],
-        'ninjavan' => ['label' => 'Ninja Van', 'tracking' => true, 'methods' => ['shipping']],
+        'thailand_post' => [
+            'label' => 'ไปรษณีย์ไทย', 'tracking' => true, 'methods' => ['shipping'],
+            'tracking_url' => 'https://track.thailandpost.co.th/?trackNumber={number}',
+            'tracking_home' => 'https://track.thailandpost.co.th/',
+        ],
+        'flash' => [
+            'label' => 'Flash Express', 'tracking' => true, 'methods' => ['shipping'],
+            'tracking_url' => 'https://www.flashexpress.co.th/fle/tracking?se={number}',
+            'tracking_home' => 'https://www.flashexpress.co.th/fle/tracking',
+        ],
+        'kex' => [
+            'label' => 'KEX (Kerry Express)', 'tracking' => true, 'methods' => ['shipping'],
+            'tracking_url' => 'https://th.kex-express.com/th/track/?track={number}',
+            'tracking_home' => 'https://th.kex-express.com/th/track/',
+        ],
+        'jt' => [
+            'label' => 'J&T Express', 'tracking' => true, 'methods' => ['shipping'],
+            'tracking_url' => 'https://www.jtexpress.co.th/service/track?waybillNo={number}',
+            'tracking_home' => 'https://www.jtexpress.co.th/service/track',
+        ],
+        'spx' => [
+            'label' => 'SPX Express', 'tracking' => true, 'methods' => ['shipping'],
+            // ตรวจไม่ได้ว่าหน้าเว็บรับเลขใน URL → เปิดหน้าติดตามหลัก + คัดลอกเลข
+            'tracking_home' => 'https://spx.co.th/track',
+        ],
+        'ninjavan' => [
+            'label' => 'Ninja Van', 'tracking' => true, 'methods' => ['shipping'],
+            'tracking_url' => 'https://www.ninjavan.co/th-th/tracking?id={number}',
+            'tracking_home' => 'https://www.ninjavan.co/th-th/tracking',
+        ],
         'lalamove' => ['label' => 'Lalamove', 'tracking' => false, 'methods' => ['shipping', 'delivery']],
         'grab' => ['label' => 'Grab Express', 'tracking' => false, 'methods' => ['shipping', 'delivery']],
         'lineman' => ['label' => 'LINE MAN', 'tracking' => false, 'methods' => ['shipping', 'delivery']],

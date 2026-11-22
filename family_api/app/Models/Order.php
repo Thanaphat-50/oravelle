@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\SlipVerifier;
+use App\Support\CarrierTracking;
 use App\Support\MediaStorage;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Throwable;
 
 // =======================================================
 // คำสั่งซื้อสินค้า (1 คำสั่งซื้อ = สินค้า 1 รายการ) ไม่ต้องรอร้านยืนยัน
@@ -103,6 +105,7 @@ class Order extends Model
         'payment_note',
         'tracking_number',
         'carrier',
+        'carrier_name',
         'seller_note',
         'cancel_reason',
         'cancelled_by',
@@ -112,6 +115,8 @@ class Order extends Model
         'refund_confirmed_at',
         'paid_at',
         'shipped_at',
+        'shipped_on',
+        'shipping_version',
         'completed_at',
         'cancelled_at',
     ];
@@ -130,6 +135,8 @@ class Order extends Model
         'slip_uploaded_at' => 'datetime',
         'paid_at' => 'datetime',
         'shipped_at' => 'datetime',
+        'shipped_on' => 'date:Y-m-d',
+        'shipping_version' => 'integer',
         'completed_at' => 'datetime',
         'cancelled_at' => 'datetime',
         'refunded_at' => 'datetime',
@@ -191,6 +198,12 @@ class Order extends Model
     public function histories()
     {
         return $this->hasMany(OrderStatusHistory::class)->orderBy('id');
+    }
+
+    // ประวัติการจัดส่ง (ข้อมูลจากร้าน — ยังไม่มีสถานะจากบริษัทขนส่ง)
+    public function shipmentEvents()
+    {
+        return $this->hasMany(OrderShipmentEvent::class)->orderBy('occurred_at')->orderBy('id');
     }
 
     // =====================================================
@@ -376,6 +389,7 @@ class Order extends Model
             $this->unsetRelation('items');
             $this->unsetRelation('payments');
             $this->unsetRelation('histories');
+            $this->unsetRelation('shipmentEvents');
 
             if (!in_array($this->status, $from, true) || ($allowed && !$allowed($this))) {
                 return false;
@@ -556,18 +570,39 @@ class Order extends Model
     }
 
     // carrier = key ใน config market.carriers (รับที่ร้าน / นัดรับ ไม่มี)
-    public function ship(?string $trackingNumber, ?string $sellerNote, ?string $carrier = null, ?Closure $allowed = null): bool
+    // ค่าที่ไม่ส่งมา (null) = ใช้ข้อมูลการจัดส่งที่ร้านบันทึกไว้ก่อนแล้ว
+    // บันทึกเหตุการณ์ "ผู้ขายแจ้งว่าส่งสินค้าแล้ว" (แหล่งข้อมูล = ร้าน) ไม่ใช่ "ขนส่งรับพัสดุแล้ว"
+    public function ship(?string $trackingNumber, ?string $sellerNote, ?string $carrier = null, ?Closure $allowed = null, ?int $actorId = null, ?string $carrierName = null, ?string $shippedOn = null): bool
     {
         $shipping = '';
 
-        $done = $this->transition([self::STATUS_PREPARING], $allowed, function () use ($trackingNumber, $sellerNote, $carrier, &$shipping) {
+        $done = $this->transition([self::STATUS_PREPARING], $allowed, function () use ($trackingNumber, $sellerNote, $carrier, $actorId, $carrierName, $shippedOn, &$shipping) {
+            // เปลี่ยนบริษัทขนส่งตอนกดส่ง → ไม่ใช้เลขพัสดุ/ชื่อขนส่งเดิมของบริษัทอื่น
+            $sameCarrier = $carrier === null || $carrier === $this->carrier;
+            $carrier ??= $this->carrier;
+            $trackingNumber ??= $sameCarrier ? $this->tracking_number : null;
+            $sellerNote ??= $this->seller_note;
+            $carrierName = $carrier === 'other' ? ($carrierName ?? ($sameCarrier ? $this->carrier_name : null)) : null;
+            $shippedOn ??= $this->shipped_on?->toDateString();
+
             $this->forceFill([
                 'status' => self::STATUS_SHIPPED,
                 'shipped_at' => now(),
                 'carrier' => $carrier,
+                'carrier_name' => $carrierName,
                 'tracking_number' => $trackingNumber,
                 'seller_note' => $sellerNote,
+                'shipped_on' => $shippedOn,
+                'shipping_version' => (int) $this->shipping_version + 1,
             ])->save();
+
+            $this->shipmentEvents()->create([
+                'type' => OrderShipmentEvent::TYPE_SHIPPED,
+                'source' => OrderShipmentEvent::SOURCE_SELLER,
+                'actor_id' => $actorId,
+                ...$this->shipmentSnapshot(),
+                'occurred_at' => now(),
+            ]);
 
             // "Flash Express · เลขพัสดุ TH123"
             $shipping = collect([
@@ -592,9 +627,254 @@ class Order extends Model
 
     public function carrierLabel(): ?string
     {
-        return $this->carrier
-            ? config("market.carriers.{$this->carrier}.label", $this->carrier)
-            : null;
+        return OrderShipmentEvent::carrierLabelOf($this->carrier, $this->carrier_name);
+    }
+
+    // =====================================================
+    // ข้อมูลการจัดส่ง (ร้านกรอกเอง ไม่ได้ตรวจกับบริษัทขนส่ง)
+    // =====================================================
+
+    public const SHIPMENT_EDITABLE_STATUSES = [self::STATUS_PREPARING, self::STATUS_SHIPPED];
+
+    // ร้านเพิ่ม/แก้ข้อมูลการจัดส่งได้: รอจัดส่ง หรือส่งแล้ว (ยังไม่สำเร็จ ไม่ถูกยกเลิก) และวิธีรับสินค้ามีขนส่ง
+    public function canEditShipment(): bool
+    {
+        return in_array($this->status, self::SHIPMENT_EDITABLE_STATUSES, true)
+            && $this->carrierOptions() !== [];
+    }
+
+    // ลูกค้าเปิดหน้าติดตามพัสดุได้ (ส่งพัสดุ / ส่งถึงบ้าน)
+    public function canTrack(): bool
+    {
+        return !$this->isHandover();
+    }
+
+    public function shipmentSnapshot(): array
+    {
+        return [
+            'carrier' => $this->carrier,
+            'carrier_name' => $this->carrier_name,
+            'tracking_number' => $this->tracking_number,
+            'shipped_on' => $this->shipped_on?->toDateString(),
+            // ข้อความถึงลูกค้า ≤ 500 ตัว (ตรวจตอนบันทึกแล้ว) — ไม่ตัด เพื่อให้เทียบ "ค่าเดิม" ได้ตรง
+            'note' => $this->seller_note,
+        ];
+    }
+
+    // ร้านบันทึกข้อมูลการจัดส่ง (ไม่เปลี่ยนสถานะคำสั่งซื้อ ไม่จบคำสั่งซื้อ ไม่สร้างสถานะของขนส่ง)
+    // fields: carrier, carrier_name, tracking_number, shipped_on (Y-m-d), note — ผ่านการตรวจรูปแบบแล้ว
+    // version = shipping_version ที่แอปเห็น → ไม่ตรง (มีคนแก้ก่อน) = conflict ไม่ทับข้อมูลใหม่กว่า
+    // คืน saved | unchanged | conflict | not_allowed — บันทึกซ้ำค่าเดิม = unchanged (ไม่มีเหตุการณ์/แจ้งเตือนซ้ำ)
+    public function saveShipment(int $actorId, array $fields, int $version, ?Closure $allowed = null): string
+    {
+        $result = 'not_allowed';
+        $notice = null;
+
+        DB::transaction(function () use ($actorId, $fields, $version, $allowed, &$result, &$notice) {
+            if ($this->getConnection()->getDriverName() === 'sqlite') {
+                DB::table($this->getTable())->where('id', $this->getKey())->update(['id' => DB::raw('id')]);
+            }
+
+            $fresh = self::query()->whereKey($this->getKey())->lockForUpdate()->first();
+
+            if (!$fresh) {
+                return;
+            }
+
+            $this->setRawAttributes($fresh->getAttributes(), true);
+            $this->unsetRelation('shipmentEvents');
+
+            if (!$this->canEditShipment() || ($allowed && !$allowed($this))) {
+                return;
+            }
+
+            $before = $this->shipmentSnapshot();
+
+            $after = [
+                'carrier' => $fields['carrier'],
+                'carrier_name' => $fields['carrier'] === 'other' ? $fields['carrier_name'] : null,
+                'tracking_number' => $fields['tracking_number'],
+                'shipped_on' => $fields['shipped_on'],
+                'note' => $fields['note'],
+            ];
+
+            $changed = array_values(array_filter(
+                array_keys($after),
+                fn (string $key) => $after[$key] !== $before[$key],
+            ));
+
+            if ($changed === []) {
+                $result = 'unchanged';
+
+                return;
+            }
+
+            if ((int) $this->shipping_version !== $version) {
+                $result = 'conflict';
+
+                return;
+            }
+
+            $type = match (true) {
+                $before['tracking_number'] === null && $after['tracking_number'] !== null => OrderShipmentEvent::TYPE_TRACKING_ADDED,
+                !$this->shipmentEvents()->exists() => OrderShipmentEvent::TYPE_INFO_ADDED,
+                default => OrderShipmentEvent::TYPE_UPDATED,
+            };
+
+            $this->forceFill([
+                'carrier' => $after['carrier'],
+                'carrier_name' => $after['carrier_name'],
+                'tracking_number' => $after['tracking_number'],
+                'shipped_on' => $after['shipped_on'],
+                'seller_note' => $after['note'],
+                'shipping_version' => (int) $this->shipping_version + 1,
+            ])->save();
+
+            $this->shipmentEvents()->create([
+                'type' => $type,
+                'source' => OrderShipmentEvent::SOURCE_SELLER,
+                'actor_id' => $actorId,
+                ...$this->shipmentSnapshot(),
+                'changes' => $type === OrderShipmentEvent::TYPE_UPDATED
+                    ? ['fields' => $changed, 'before' => array_intersect_key($before, array_flip($changed))]
+                    : null,
+                'occurred_at' => now(),
+            ]);
+
+            $result = 'saved';
+
+            // แจ้งลูกค้าเมื่อเพิ่มเลขพัสดุครั้งแรก / แก้บริษัทขนส่งหรือเลขพัสดุ (แก้วันที่/ข้อความอย่างเดียว ไม่แจ้ง)
+            $important = array_intersect($changed, ['carrier', 'carrier_name', 'tracking_number']) !== [];
+
+            $shipping = collect([
+                $this->carrierLabel(),
+                $this->tracking_number ? "เลขพัสดุ {$this->tracking_number}" : null,
+            ])->filter()->join(' · ');
+
+            if ($type === OrderShipmentEvent::TYPE_TRACKING_ADDED) {
+                $notice = ['ร้านเพิ่มเลขพัสดุแล้ว', "คำสั่งซื้อ {$this->code} · {$shipping} · ดูได้ที่ติดตามพัสดุ"];
+            } elseif ($type === OrderShipmentEvent::TYPE_UPDATED && $important) {
+                $notice = ['ร้านแก้ไขข้อมูลการจัดส่ง', "คำสั่งซื้อ {$this->code} · ข้อมูลล่าสุด {$shipping}"];
+            }
+        }, 3);
+
+        // แจ้งหลังบันทึกสำเร็จ — แจ้งไม่สำเร็จ ข้อมูลการจัดส่งยังอยู่
+        if ($notice !== null) {
+            try {
+                $this->notifyBuyer($notice[0], $notice[1]);
+            } catch (Throwable $e) {
+                Log::warning('Shipment notification failed', ['order_id' => $this->id, 'error' => $e->getMessage()]);
+            }
+        }
+
+        return $result;
+    }
+
+    // หน้าติดตามพัสดุ: ข้อมูลจริงที่ระบบมีเท่านั้น (ร้านค้า + การดำเนินการในแอป) ใหม่สุดอยู่บน
+    // ไม่มีสถานะจากบริษัทขนส่ง ไม่เดาความคืบหน้าตามเวลา ไม่มีวันที่คาดว่าจะได้รับ / ไม่รวมเหตุการณ์ชำระเงิน
+    public function trackingPayload(User $viewer): array
+    {
+        $this->loadMissing(['shop', 'items', 'histories', 'shipmentEvents']);
+
+        $handover = $this->isHandover();
+
+        $events = collect();
+
+        $preparing = $this->histories->firstWhere('status', self::STATUS_PREPARING);
+
+        if ($preparing) {
+            $events->push([
+                'type' => 'preparing',
+                'title' => 'ร้านค้ากำลังเตรียมสินค้า',
+                'source' => OrderShipmentEvent::SOURCE_SYSTEM,
+                'at' => $preparing->created_at,
+            ]);
+        }
+
+        foreach ($this->shipmentEvents as $event) {
+            $events->push($event->timelinePayload($handover));
+        }
+
+        $completed = $this->histories->firstWhere('status', self::STATUS_COMPLETED);
+
+        if ($completed) {
+            $bySystem = $completed->actor === self::BY_SYSTEM;
+
+            $events->push([
+                'type' => 'received',
+                'title' => $bySystem
+                    ? 'ระบบยืนยันรับสินค้าแทนลูกค้าเมื่อครบกำหนด'
+                    : 'ลูกค้ายืนยันว่าได้รับสินค้าแล้ว',
+                'source' => $bySystem ? OrderShipmentEvent::SOURCE_SYSTEM : OrderShipmentEvent::SOURCE_BUYER,
+                'at' => $completed->created_at,
+            ]);
+        }
+
+        $cancelled = $this->histories->firstWhere('status', self::STATUS_CANCELLED);
+
+        if ($cancelled) {
+            $events->push([
+                'type' => 'cancelled',
+                'title' => 'คำสั่งซื้อถูกยกเลิก ไม่มีการจัดส่ง',
+                'source' => match ($cancelled->actor) {
+                    self::BY_BUYER => OrderShipmentEvent::SOURCE_BUYER,
+                    self::BY_SELLER => OrderShipmentEvent::SOURCE_SELLER,
+                    default => OrderShipmentEvent::SOURCE_SYSTEM,
+                },
+                'at' => $cancelled->created_at,
+            ]);
+        }
+
+        // ใหม่สุดก่อน (เวลาเท่ากัน → ลำดับที่เกิดก่อนหลัง)
+        $timeline = $events
+            ->map(fn (array $event, int $index) => [
+                'type' => $event['type'],
+                'title' => $event['title'],
+                'carrier_label' => $event['carrier_label'] ?? null,
+                'tracking_number' => $event['tracking_number'] ?? null,
+                'shipped_on' => $event['shipped_on'] ?? null,
+                'changed' => $event['changed'] ?? [],
+                'source' => $event['source'],
+                'source_label' => $event['source_label'] ?? OrderShipmentEvent::sourceLabel($event['source']),
+                'at' => $event['at'],
+                '_order' => $index,
+            ])
+            ->sort(fn (array $a, array $b) => [$b['at']?->getTimestamp() ?? 0, $b['_order']] <=> [$a['at']?->getTimestamp() ?? 0, $a['_order']])
+            ->map(function (array $event) {
+                unset($event['_order']);
+
+                return $event;
+            })
+            ->values();
+
+        $first = $this->items->first();
+        $count = $this->items->count();
+
+        return [
+            'order_id' => $this->id,
+            'code' => $this->code,
+            'order_status' => $this->status,
+            'order_status_label' => $this->statusLabel(),
+            'items_summary' => $first
+                ? $first->title . ($count > 1 ? ' และอีก ' . ($count - 1) . ' รายการ' : '')
+                : $this->product_title,
+            'item_count' => max($count, 1),
+            'image_url' => $first?->product?->images->first()?->url ?? $this->product?->images->first()?->url,
+            'shop' => $this->shop ? ['id' => $this->shop->id, 'name' => $this->shop->name] : null,
+            'carrier' => $this->carrier,
+            'carrier_label' => $this->carrierLabel(),
+            'tracking_number' => $this->tracking_number,
+            'shipped_on' => $this->shipped_on?->toDateString(),
+            'note' => $this->seller_note,
+            'latest' => $timeline->first(),
+            'updated_at' => $timeline->first()['at'] ?? null,
+            'events' => $timeline,
+            // ลิงก์ไปเว็บไซต์ทางการ (สร้างจากรายการที่ระบบกำหนด ไม่ใช่ URL ที่ร้านกรอก)
+            'link' => CarrierTracking::link($this->carrier, $this->tracking_number),
+            'can_contact_shop' => $this->isBuyer($viewer),
+            'is_handover' => $handover,
+            'notice' => 'ข้อมูลหน้านี้อัปเดตจากร้านค้าและการดำเนินการในแอป ตรวจสถานะการขนส่งล่าสุดได้ที่เว็บไซต์ขนส่ง',
+        ];
     }
 
     // บริษัทขนส่งที่เลือกได้สำหรับวิธีรับสินค้านี้ (รับที่ร้าน / นัดรับ = ไม่มี)
@@ -920,15 +1200,21 @@ class Order extends Model
                 'unit_price', 'quantity', 'items_total', 'shipping_fee', 'total',
                 'delivery_method', 'payment_method',
                 'recipient_name', 'recipient_phone', 'address', 'note',
-                'payment_note', 'tracking_number', 'carrier', 'seller_note',
+                'payment_note', 'tracking_number', 'carrier', 'carrier_name', 'seller_note',
                 'cancel_reason', 'cancelled_by',
                 'refund_status', 'refund_note', 'refunded_at', 'refund_confirmed_at',
                 'created_at', 'slip_uploaded_at', 'paid_at',
                 'shipped_at', 'completed_at', 'cancelled_at',
             ]),
             'carrier_label' => $this->carrierLabel(),
+            'shipped_on' => $this->shipped_on?->toDateString(),
             // ร้าน: บริษัทขนส่งให้เลือกตอนกดส่งสินค้า
             'carriers' => !$isBuyer && $this->status === self::STATUS_PREPARING ? $this->carrierOptions() : [],
+            // ร้าน: เพิ่ม/แก้ข้อมูลการจัดส่ง (รอจัดส่ง หรือส่งแล้วแต่ยังไม่สำเร็จ)
+            'can_edit_shipment' => !$isBuyer && $this->canEditShipment(),
+            'shipment_carriers' => !$isBuyer && $this->canEditShipment() ? $this->carrierOptions() : [],
+            'shipping_version' => (int) $this->shipping_version,
+            'can_track' => $this->canTrack(),
             'role' => $isBuyer ? self::BY_BUYER : self::BY_SELLER,
             'status_label' => $this->statusLabel(),
             'delivery_label' => config("market.delivery_methods.{$this->delivery_method}", $this->delivery_method),

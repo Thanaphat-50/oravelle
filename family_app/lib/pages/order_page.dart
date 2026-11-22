@@ -15,6 +15,8 @@ import 'chat_room_page.dart';
 import 'support_ticket_form_page.dart';
 import 'support_ticket_page.dart';
 import 'market_shop_page.dart';
+import 'order_tracking_page.dart';
+import 'shipment_form_page.dart';
 
 // =======================================================
 // รายละเอียดคำสั่งซื้อ (ผู้ซื้อ และ ร้าน ใช้หน้าเดียวกัน)
@@ -232,6 +234,9 @@ class _OrderPageState extends State<OrderPage> {
           ],
           // ส่งพัสดุต้องเลือกบริษัทขนส่ง
           carrierRequired: order?['delivery_method'] == 'shipping',
+          initialCarrier: order?['carrier']?.toString(),
+          initialTracking: order?['tracking_number']?.toString(),
+          initialNote: order?['seller_note']?.toString(),
           paidAmount: order?['is_transfer'] == true
               ? formatPrice(order?['total'])
               : null,
@@ -977,9 +982,114 @@ class _OrderPageState extends State<OrderPage> {
             ),
           if (sellerNote.isNotEmpty)
             infoRow(Icons.storefront_outlined, 'ร้านแจ้ง: $sellerNote'),
+          // ลูกค้า: หน้าติดตามพัสดุ (ส่งพัสดุ / ส่งถึงบ้าน)
+          if (!isSeller && data['can_track'] == true) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.tonalIcon(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 46)),
+                onPressed: openTracking,
+                icon: const Icon(Icons.local_shipping_outlined),
+                label: const Text('ติดตามพัสดุ'),
+              ),
+            ),
+          ],
         ],
       ),
     );
+  }
+
+  Future<void> openTracking() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => OrderTrackingPage(orderId: widget.orderId),
+      ),
+    );
+  }
+
+  // ร้าน: ข้อมูลการจัดส่ง (เพิ่ม/แก้ได้ตอนรอจัดส่ง และหลังส่งจนกว่าลูกค้ายืนยันรับ)
+  Widget buildShipment(Map<String, dynamic> data) {
+    final String carrier = data['carrier_label']?.toString() ?? '';
+    final String tracking = data['tracking_number']?.toString() ?? '';
+    final String shippedOn = data['shipped_on']?.toString() ?? '';
+    final String sellerNote = data['seller_note']?.toString() ?? '';
+    final bool hasInfo = carrier.isNotEmpty || tracking.isNotEmpty;
+
+    return card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          title('ข้อมูลการจัดส่ง'),
+          if (!hasInfo)
+            infoRow(
+              Icons.inventory_2_outlined,
+              'ยังไม่ได้เพิ่มบริษัทขนส่งและเลขพัสดุ',
+            )
+          else ...[
+            if (carrier.isNotEmpty)
+              infoRow(Icons.local_shipping_outlined, 'ส่งโดย $carrier'),
+            if (tracking.isNotEmpty)
+              infoRow(
+                Icons.qr_code_2_rounded,
+                'เลขพัสดุ $tracking',
+                trailing: TextButton(
+                  onPressed: () => copy(tracking, 'คัดลอกเลขพัสดุแล้ว'),
+                  child: const Text('คัดลอก'),
+                ),
+              ),
+            if (shippedOn.isNotEmpty)
+              infoRow(
+                Icons.event_outlined,
+                'วันที่ส่ง ${formatDateTime(shippedOn, withTime: false)}',
+              ),
+            if (sellerNote.isNotEmpty)
+              infoRow(Icons.sticky_note_2_outlined, 'ข้อความ: $sellerNote'),
+          ],
+          const SizedBox(height: 4),
+          Text(
+            'ลูกค้าเห็นข้อมูลนี้ในหน้าติดตามพัสดุ ระบบไม่ได้ตรวจเลขกับบริษัทขนส่ง',
+            style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.market,
+                side: BorderSide(color: AppColors.market),
+                minimumSize: const Size(0, 46),
+              ),
+              onPressed: isWorking ? null : () => openShipmentForm(data),
+              icon: Icon(hasInfo ? Icons.edit_outlined : Icons.add_rounded),
+              label: Text(
+                hasInfo ? 'แก้ไขข้อมูลการจัดส่ง' : 'เพิ่มข้อมูลการจัดส่ง',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> openShipmentForm(Map<String, dynamic> data) async {
+    final dynamic result = await Navigator.of(context).push(
+      MaterialPageRoute(builder: (context) => ShipmentFormPage(order: data)),
+    );
+
+    if (!mounted || result is! Map) return;
+
+    final dynamic latest = result['order'];
+
+    if (latest is Map) {
+      changed = true;
+
+      setState(() => order = Map<String, dynamic>.from(latest));
+    }
+
+    final String? message = result['message']?.toString();
+
+    if (message != null && message.isNotEmpty) showMessage(message);
   }
 
   // ยกเลิกหลังลูกค้าจ่ายเงินแล้ว (3 ขั้น)
@@ -1410,6 +1520,8 @@ class _OrderPageState extends State<OrderPage> {
           if (showPayment) buildPayment(data),
           if (data['slip_url'] != null) buildSlip(data),
           ...buildActions(data),
+          if (isSeller && data['can_edit_shipment'] == true)
+            buildShipment(data),
           buildItem(data),
           if (((data['payments'] as List?) ?? const []).isNotEmpty)
             buildPayments(data),
@@ -1637,12 +1749,21 @@ Future<({String? carrier, String tracking, String note})?> showShipDialog(
   List<Map<String, dynamic>> carriers = const [],
   bool carrierRequired = false,
   String? paidAmount,
+  String? initialCarrier,
+  String? initialTracking,
+  String? initialNote,
 }) {
-  final TextEditingController tracking = TextEditingController();
-  final TextEditingController note = TextEditingController();
+  final TextEditingController tracking = TextEditingController(
+    text: initialTracking ?? '',
+  );
+  final TextEditingController note = TextEditingController(
+    text: initialNote ?? '',
+  );
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
 
-  String? carrier;
+  String? carrier = carriers.any((item) => item['key'] == initialCarrier)
+      ? initialCarrier
+      : null;
 
   return showDialog<({String? carrier, String tracking, String note})>(
     context: context,

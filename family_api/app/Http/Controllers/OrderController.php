@@ -14,10 +14,12 @@ use App\Models\ProductReview;
 use App\Models\Shop;
 use App\Models\User;
 use App\Services\OrderLines;
+use App\Support\CarrierTracking;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -485,9 +487,16 @@ class OrderController extends Controller
         ]);
 
         $carrier = $data['carrier'] ?? null;
-        $tracking = filled($data['tracking_number'] ?? null) ? trim($data['tracking_number']) : null;
+        $tracking = CarrierTracking::normalize($data['tracking_number'] ?? null);
 
-        if ($carrier && $tracking === null && ($carriers->firstWhere('key', $carrier)['tracking'] ?? false)) {
+        if ($tracking !== null && !CarrierTracking::validFormat($tracking)) {
+            return $this->fail('เลขพัสดุใช้ได้เฉพาะตัวอักษรอังกฤษ ตัวเลข และขีด 6–40 ตัว (ระบบตรวจเฉพาะรูปแบบ ยังไม่ได้ตรวจกับบริษัทขนส่ง)', 422);
+        }
+
+        // เลขพัสดุที่ร้านบันทึกไว้ก่อนแล้ว (บริษัทเดียวกัน) ใช้ต่อได้ ไม่ต้องกรอกซ้ำ
+        $saved = $carrier === null || $carrier === $order->carrier ? $order->tracking_number : null;
+
+        if ($carrier && ($tracking ?? $saved) === null && ($carriers->firstWhere('key', $carrier)['tracking'] ?? false)) {
             return $this->fail('กรุณากรอกเลขพัสดุ ลูกค้าจะได้ติดตามพัสดุได้', 422);
         }
 
@@ -500,9 +509,136 @@ class OrderController extends Controller
                 $tracking,
                 filled($data['seller_note'] ?? null) ? trim($data['seller_note']) : null,
                 $carrier,
-                $allowed
+                $allowed,
+                (int) $request->user()->id,
             )
         );
+    }
+
+    // =====================================================
+    // GET /api/orders/{order}/tracking — หน้าติดตามพัสดุ (ผู้ซื้อ/ร้านของคำสั่งซื้อนี้เท่านั้น)
+    // ข้อมูลจากร้านค้าและการดำเนินการในแอป ไม่ได้ดึงสถานะจากบริษัทขนส่ง
+    // =====================================================
+
+    public function tracking(Request $request, Order $order)
+    {
+        $user = $request->user();
+
+        if (!$order->isBuyer($user) && !$order->isSeller($user)) {
+            return $this->notFound();
+        }
+
+        Order::expireStale(fn ($query) => $query->whereKey($order->id));
+
+        $order->refresh();
+
+        return response()->json([
+            'status' => true,
+            'tracking' => $order->trackingPayload($user),
+        ]);
+    }
+
+    // =====================================================
+    // PUT /api/orders/{order}/shipment — ร้านเพิ่ม/แก้ข้อมูลการจัดส่ง (ไม่เปลี่ยนสถานะคำสั่งซื้อ)
+    // {carrier, carrier_name?, tracking_number?, shipped_on?, note?, version}
+    // ตรวจเฉพาะรูปแบบเลขพัสดุ ไม่ได้ตรวจกับบริษัทขนส่ง
+    // =====================================================
+
+    public function updateShipment(Request $request, Order $order)
+    {
+        $user = $request->user();
+
+        if (!$order->isSeller($user)) {
+            return $this->notFound();
+        }
+
+        Order::expireStale(fn ($query) => $query->whereKey($order->id));
+
+        $order->refresh();
+
+        if (!$order->canEditShipment()) {
+            return $this->changedStatus($order, $user);
+        }
+
+        $carriers = collect($order->carrierOptions());
+
+        $data = $request->validate([
+            'carrier' => ['required', 'string', Rule::in($carriers->pluck('key')->all())],
+            'carrier_name' => 'nullable|string|max:60',
+            'tracking_number' => 'nullable|string|max:60',
+            'shipped_on' => 'nullable|date_format:Y-m-d',
+            'note' => 'nullable|string|max:500',
+            'version' => 'required|integer|min:0',
+        ], [
+            'carrier.*' => 'กรุณาเลือกบริษัทขนส่ง',
+            'carrier_name.*' => 'ชื่อบริษัทขนส่งยาวได้ไม่เกิน 60 ตัวอักษร',
+            'tracking_number.*' => 'เลขพัสดุยาวได้ไม่เกิน 60 ตัวอักษร',
+            'shipped_on.*' => 'วันที่ส่งไม่ถูกต้อง',
+            'note.*' => 'ข้อความยาวได้ไม่เกิน 500 ตัวอักษร',
+            'version.*' => 'กรุณาโหลดคำสั่งซื้อใหม่แล้วลองอีกครั้ง',
+        ]);
+
+        $carrier = $data['carrier'];
+
+        $tracking = CarrierTracking::normalize($data['tracking_number'] ?? null);
+
+        if ($tracking !== null && !CarrierTracking::validFormat($tracking)) {
+            return $this->fail('เลขพัสดุใช้ได้เฉพาะตัวอักษรอังกฤษ ตัวเลข และขีด 6–40 ตัว (ระบบตรวจเฉพาะรูปแบบ ยังไม่ได้ตรวจกับบริษัทขนส่ง)');
+        }
+
+        if ($tracking === null && ($carriers->firstWhere('key', $carrier)['tracking'] ?? false)) {
+            return $this->fail('กรุณากรอกเลขพัสดุ ลูกค้าจะได้ติดตามพัสดุได้');
+        }
+
+        $carrierName = $carrier === 'other' ? trim((string) ($data['carrier_name'] ?? '')) : '';
+
+        if ($carrier === 'other' && $carrierName === '') {
+            return $this->fail('กรุณาระบุชื่อบริษัทขนส่ง');
+        }
+
+        $shippedOn = $data['shipped_on'] ?? null;
+
+        if ($shippedOn !== null) {
+            $timezone = config('market.timezone');
+            $date = Carbon::createFromFormat('Y-m-d', $shippedOn, $timezone)->startOfDay();
+
+            if ($date->gt(now($timezone)->startOfDay()) || $date->lt($order->created_at->copy()->setTimezone($timezone)->startOfDay())) {
+                return $this->fail('วันที่ส่งต้องไม่ก่อนวันสั่งซื้อ และไม่เกินวันนี้');
+            }
+        }
+
+        $note = filled($data['note'] ?? null) ? trim($data['note']) : null;
+
+        $result = $order->saveShipment(
+            (int) $user->id,
+            [
+                'carrier' => $carrier,
+                'carrier_name' => $carrier === 'other' ? $carrierName : null,
+                'tracking_number' => $tracking,
+                'shipped_on' => $shippedOn,
+                'note' => $note,
+            ],
+            (int) $data['version'],
+            fn (Order $fresh) => $fresh->isSeller($user),
+        );
+
+        $order->refresh();
+
+        return match ($result) {
+            'saved', 'unchanged' => response()->json([
+                'status' => true,
+                'changed' => $result === 'saved',
+                'message' => $result === 'saved' ? 'บันทึกข้อมูลการจัดส่งแล้ว' : 'ข้อมูลเหมือนเดิม ไม่มีอะไรเปลี่ยน',
+                'order' => $order->toPayload($user),
+            ]),
+            'conflict' => response()->json([
+                'status' => false,
+                'code' => 'shipment_conflict',
+                'message' => 'ข้อมูลการจัดส่งถูกแก้ไขจากที่อื่นแล้ว โหลดข้อมูลล่าสุดให้แล้ว กรุณาตรวจแล้วบันทึกอีกครั้ง',
+                'order' => $order->toPayload($user),
+            ], 409),
+            default => $this->changedStatus($order, $user),
+        };
     }
 
     // =====================================================
