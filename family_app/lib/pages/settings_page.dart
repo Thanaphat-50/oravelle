@@ -14,6 +14,8 @@ import 'theme_store_page.dart';
 import '../theme/theme_controller.dart';
 import '../widgets/background_location_prompt.dart';
 import '../widgets/community_sheets.dart';
+import '../theme/theme_spec.dart';
+import '../theme/themed_widgets.dart';
 import 'devices_page.dart';
 import 'login_page.dart';
 import 'support_center_page.dart';
@@ -1260,7 +1262,7 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  Widget buildIcon(IconData icon, Color color) {
+  Widget buildIcon(IconData icon, Color color, {ThemeSlot? slot}) {
     return Container(
       width: 36,
       height: 36,
@@ -1268,12 +1270,15 @@ class _SettingsPageState extends State<SettingsPage> {
         color: color.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(11),
       ),
-      child: Icon(icon, color: color, size: 20),
+      child: slot == null
+          ? Icon(icon, color: color, size: 20)
+          : ThemedIcon(slot, color: color, size: 20),
     );
   }
 
   Widget buildSwitchRow({
     required IconData icon,
+    ThemeSlot? slot,
     required Color color,
     required String title,
     String? subtitle,
@@ -1284,7 +1289,7 @@ class _SettingsPageState extends State<SettingsPage> {
     return SwitchListTile(
       value: value,
       onChanged: busy ? null : onChanged,
-      secondary: buildIcon(icon, color),
+      secondary: buildIcon(icon, color, slot: slot),
       contentPadding: const EdgeInsets.fromLTRB(12, 2, 8, 2),
       title: Text(
         title,
@@ -1376,6 +1381,7 @@ class _SettingsPageState extends State<SettingsPage> {
       buildGroup([
         buildSwitchRow(
           icon: Icons.location_on_outlined,
+          slot: ThemeSlot.map,
           color: AppColors.success,
           title: 'แชร์ตำแหน่งกับกลุ่ม',
           subtitle: !locationSharing

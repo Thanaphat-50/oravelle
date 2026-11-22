@@ -16,6 +16,21 @@ class AppTheming {
 
   static AppThemeSpec? _trial;
 
+  // หน้าลองธีม: ดูโหมดสว่าง/มืดของธีมที่กำลังลอง (ไม่แตะการตั้งค่าโหมดสีของผู้ใช้)
+  static Brightness? _trialBrightness;
+
+  static Brightness? get trialBrightness =>
+      _trial == null ? null : _trialBrightness;
+
+  static void setTrialBrightness(Brightness? value) {
+    // ใช้ได้เฉพาะระหว่างลองธีม
+    if (_trial == null || _trialBrightness == value) return;
+
+    _trialBrightness = value;
+
+    _changed();
+  }
+
   // ห้องแชทที่ตั้งพื้นหลังเองไว้: true = ใช้พื้นหลังของธีมแทน (ผู้ใช้เลือกตอนเปิดใช้ธีม)
   static bool _preferThemeChat = false;
 
@@ -65,6 +80,7 @@ class AppTheming {
 
   static void startTrial(AppThemeSpec spec) {
     _trial = spec;
+    _trialBrightness = null;
 
     _changed();
   }
@@ -73,6 +89,7 @@ class AppTheming {
     if (_trial == null) return;
 
     _trial = null;
+    _trialBrightness = null;
 
     _changed();
   }
@@ -81,6 +98,7 @@ class AppTheming {
   static void reset() {
     _active = AppThemeSpec.lavender;
     _trial = null;
+    _trialBrightness = null;
     _preferThemeChat = false;
     _standardIcons = false;
 

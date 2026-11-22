@@ -148,15 +148,21 @@ class ThemedIcon extends StatelessWidget {
       child: SizedBox(
         width: iconSize,
         height: iconSize,
-        child: Image.file(
-          File(file),
-          width: iconSize,
-          height: iconSize,
-          color: color ?? IconTheme.of(context).color,
-          colorBlendMode: BlendMode.srcIn,
-          filterQuality: FilterQuality.medium,
-          gaplessPlayback: true,
-          errorBuilder: (context, error, stackTrace) => standard,
+        child: Center(
+          child: Image.file(
+            File(file),
+            width: iconSize,
+            height: iconSize,
+            color: color ?? IconTheme.of(context).color,
+            colorBlendMode: BlendMode.srcIn,
+            filterQuality: FilterQuality.medium,
+            gaplessPlayback: true,
+            // ภาพไอคอน 96 จุด → ถอดรหัสเท่าที่แสดงจริง
+            cacheWidth: (iconSize * MediaQuery.devicePixelRatioOf(context))
+                .round()
+                .clamp(24, 192),
+            errorBuilder: (context, error, stackTrace) => standard,
+          ),
         ),
       ),
     );
@@ -181,17 +187,17 @@ class _DecorImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final MediaQueryData media = MediaQuery.of(context);
 
+    // ภาพประกอบขนาดเล็ก (สูงไม่เกิน ~ 1/3 จอ) ถอดรหัสแค่พอดีที่แสดง / ภาพเต็มจอ = เท่าความกว้างจอ
+    final double width = height != null ? height! * 1.5 : media.size.width;
+
     return Image.file(
       File(path),
       fit: fit,
       alignment: alignment,
       height: height,
       gaplessPlayback: true,
-      // ถอดรหัสภาพเท่าความกว้างจอ (ประหยัดหน่วยความจำ)
-      cacheWidth: (media.size.width * media.devicePixelRatio).round().clamp(
-        320,
-        1440,
-      ),
+      // ถอดรหัสภาพเท่าที่แสดง (ประหยัดหน่วยความจำ)
+      cacheWidth: (width * media.devicePixelRatio).round().clamp(160, 1440),
       errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
     );
   }
@@ -199,7 +205,9 @@ class _DecorImage extends StatelessWidget {
 
 // พื้นหลังหน้าหลักของธีม (อยู่ใต้การ์ด การ์ดยังทึบ → ตัวหนังสืออ่านชัด)
 class ThemeBackdrop extends StatelessWidget {
-  const ThemeBackdrop({super.key});
+  final Alignment alignment;
+
+  const ThemeBackdrop({super.key, this.alignment = Alignment.center});
 
   @override
   Widget build(BuildContext context) {
@@ -207,7 +215,9 @@ class ThemeBackdrop extends StatelessWidget {
 
     if (path == null) return const SizedBox.shrink();
 
-    return IgnorePointer(child: ExcludeSemantics(child: _DecorImage(path)));
+    return IgnorePointer(
+      child: ExcludeSemantics(child: _DecorImage(path, alignment: alignment)),
+    );
   }
 }
 
@@ -253,6 +263,73 @@ class ThemeEmptyArt extends StatelessWidget {
 
     return ExcludeSemantics(
       child: _DecorImage(path, fit: BoxFit.contain, height: height),
+    );
+  }
+}
+
+// ภาพประกอบตอนกำลังโหลดของธีม / ไม่มี → fallback
+class ThemeLoadingArt extends StatelessWidget {
+  final Widget fallback;
+  final double height;
+
+  const ThemeLoadingArt({
+    super.key,
+    this.fallback = const SizedBox.shrink(),
+    this.height = 110,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final String? path = AppTheming.decor.loadingArt;
+
+    if (path == null) return fallback;
+
+    return ExcludeSemantics(
+      child: _DecorImage(path, fit: BoxFit.contain, height: height),
+    );
+  }
+}
+
+// กำลังโหลด: ภาพของธีม (ถ้ามี) + วงหมุนเล็ก / ไม่มีภาพ → วงหมุนอย่างเดียวแบบเดิม
+// ภาพนิ่ง ไม่วนแอนิเมชันเพิ่ม (วงหมุนมาตรฐานของระบบเท่านั้น)
+class ThemedLoading extends StatelessWidget {
+  final String? label;
+  final double artHeight;
+
+  const ThemedLoading({super.key, this.label, this.artHeight = 110});
+
+  @override
+  Widget build(BuildContext context) {
+    final bool art = AppTheming.decor.loadingArt != null;
+
+    return Center(
+      child: Semantics(
+        label: label ?? 'กำลังโหลด',
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (art) ...[
+              ThemeLoadingArt(height: artHeight),
+              const SizedBox(height: 10),
+            ],
+            const SizedBox(
+              width: 28,
+              height: 28,
+              child: CircularProgressIndicator(strokeWidth: 2.6),
+            ),
+            if (label != null) ...[
+              const SizedBox(height: 10),
+              ExcludeSemantics(
+                child: Text(
+                  label!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.muted, fontSize: 13.5),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

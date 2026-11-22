@@ -4,6 +4,7 @@ import '../services/activity_service.dart';
 import '../services/api_helper.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_spec.dart';
 import '../theme/themed_widgets.dart';
 import '../widgets/activity_reminder_widgets.dart';
 import 'activity_detail_page.dart';
@@ -2022,7 +2023,7 @@ class _ActivityPageState extends State<ActivityPage> {
                         strokeWidth: 2,
                       ),
                     )
-                  : const Icon(Icons.add_rounded),
+                  : const ThemedIcon(ThemeSlot.compose),
 
               label: const Text('เพิ่มกิจกรรม'),
             ),

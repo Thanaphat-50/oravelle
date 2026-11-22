@@ -12,14 +12,14 @@ import '../services/post_service.dart';
 import '../services/search_service.dart';
 import '../services/social_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/compose_speed_dial.dart';
-import '../widgets/like_heart.dart';
 import '../theme/theme_spec.dart';
 import '../theme/themed_widgets.dart';
 import '../widgets/comment_media.dart';
 import '../widgets/comment_sheet.dart';
 import '../widgets/community_sheets.dart';
+import '../widgets/compose_speed_dial.dart';
 import '../widgets/hashtag_text.dart';
+import '../widgets/like_heart.dart';
 import '../widgets/photo_viewer.dart';
 import '../widgets/post_categories.dart';
 import '../widgets/share_sheet.dart';
@@ -2562,7 +2562,7 @@ class _FeedPageState extends State<FeedPage> {
                             color: Colors.white,
                           ),
                         )
-                      : const Icon(Icons.send_rounded, size: 17),
+                      : const ThemedIcon(ThemeSlot.send, size: 17),
                   label: Text(isPosting ? 'กำลังส่ง' : 'แชร์'),
                 );
               },
@@ -3280,7 +3280,7 @@ class _FeedPageState extends State<FeedPage> {
                   builder: (_) => const SearchPage(area: SearchArea.family),
                 ),
               ),
-              icon: Icon(Icons.search_rounded, color: AppColors.navy),
+              icon: ThemedIcon(ThemeSlot.search, color: AppColors.navy),
             ),
           ],
         ),

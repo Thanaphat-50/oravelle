@@ -9,6 +9,8 @@ import '../config/app_info.dart';
 import '../services/post_events.dart';
 import '../services/post_service.dart';
 import '../services/social_service.dart';
+import '../theme/theme_spec.dart';
+import '../theme/themed_widgets.dart';
 import '../widgets/comment_sheet.dart';
 import '../widgets/community_sheets.dart';
 import '../widgets/hashtag_text.dart';
@@ -690,11 +692,10 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
                   IconButton(
                     tooltip: 'กลับ',
                     onPressed: widget.onExit,
-                    icon: const Icon(
-                      Icons.arrow_back_rounded,
-                      color: Colors.white,
-                      shadows: [_shadow],
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.black26,
                     ),
+                    icon: const ThemedIcon(ThemeSlot.back, color: Colors.white),
                   ),
                   const Text(
                     'วิดีโอ',

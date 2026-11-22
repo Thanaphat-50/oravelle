@@ -1,0 +1,191 @@
+{
+  "format": 1,
+  "slug": "cat-gang",
+  "version": 1,
+  "name": "แก๊งแมวขี้เล่น",
+  "min_app_build": 1,
+  "modes": {
+    "light": {
+      "primary": "#D96A3D",
+      "primary_dark": "#BF5730",
+      "secondary": "#E89A3C",
+      "background": "#FFF8F1",
+      "surface": "#FFFFFF",
+      "fill": "#FBEFE4",
+      "border": "#F2E2D2",
+      "soft_primary": "#FFE9DC",
+      "soft_secondary": "#FFF1D9",
+      "text": "#3A2A22",
+      "text_muted": "#8A7466",
+      "text_subtle": "#5C4638",
+      "market": "#C9622A"
+    },
+    "dark": {
+      "primary": "#FFA77A",
+      "primary_dark": "#F08C5C",
+      "secondary": "#FFCB80",
+      "background": "#1C1512",
+      "surface": "#261D18",
+      "fill": "#31261F",
+      "border": "#3D3027",
+      "soft_primary": "#43281B",
+      "soft_secondary": "#3E2F1A",
+      "text": "#FBEFE6",
+      "text_muted": "#BFA898",
+      "text_subtle": "#E6D3C6",
+      "market": "#FFB27A",
+      "on_primary": "#2A140A"
+    }
+  },
+  "shape": {
+    "corner_scale": 1.3
+  },
+  "icons": {
+    "style": "rounded",
+    "files": {
+      "back": "icons/back.png",
+      "nav_home": "icons/nav_home.png",
+      "nav_shop": "icons/nav_shop.png",
+      "nav_group": "icons/nav_group.png",
+      "nav_map": "icons/nav_map.png",
+      "nav_activity": "icons/nav_activity.png",
+      "search": "icons/search.png",
+      "chat": "icons/chat.png",
+      "bell": "icons/bell.png",
+      "compose": "icons/compose.png",
+      "send": "icons/send.png"
+    }
+  },
+  "decor": {
+    "background": {
+      "light": "bg_light.webp",
+      "dark": "bg_dark.webp"
+    },
+    "header": {
+      "light": "header_light.webp",
+      "dark": "header_dark.webp"
+    },
+    "empty": "empty.webp",
+    "loading": "loading.webp",
+    "chat_background": {
+      "light": "chat_light.webp",
+      "dark": "chat_dark.webp"
+    }
+  },
+  "assets": [
+    {
+      "path": "bg_dark.webp",
+      "sha256": "4a984ddaa51ec37a7f3e05dbbc64c4b864b38420e6d8a7d4e74ccbccd7b00fba",
+      "size": 9742,
+      "type": "image/webp"
+    },
+    {
+      "path": "bg_light.webp",
+      "sha256": "9bacc071d43a7ff2610ac49aa5595444273ac31c230cfd2b208034be1334cb43",
+      "size": 9134,
+      "type": "image/webp"
+    },
+    {
+      "path": "chat_dark.webp",
+      "sha256": "37bd16b9614f5c36a718fb85321ba91ac49eaaedfe905d58bcf1db55334190ad",
+      "size": 8264,
+      "type": "image/webp"
+    },
+    {
+      "path": "chat_light.webp",
+      "sha256": "aef91b5445ef07c924571a23f48146a2c8e840797de588881379a4a032e0364b",
+      "size": 7716,
+      "type": "image/webp"
+    },
+    {
+      "path": "empty.webp",
+      "sha256": "9e05dee1e4bd6b4bac918a410702ee9ec6bf88f5bb960f34e6044ace6d9e70da",
+      "size": 13942,
+      "type": "image/webp"
+    },
+    {
+      "path": "header_dark.webp",
+      "sha256": "0817467cc6ff8d553ffec5ffa5ec9fefb485dc6a48d115d6a565bca99cd3659e",
+      "size": 8932,
+      "type": "image/webp"
+    },
+    {
+      "path": "header_light.webp",
+      "sha256": "2ba198e3b7136af6bf5ba89a51992c8868e02c3d8bb014b6a478a2768eed9a39",
+      "size": 8110,
+      "type": "image/webp"
+    },
+    {
+      "path": "icons/back.png",
+      "sha256": "922505485eacb9020bc233d821faf70441ec965f892492f37a6abc1506d6ded3",
+      "size": 1555,
+      "type": "image/png"
+    },
+    {
+      "path": "icons/bell.png",
+      "sha256": "8c94049c81353f88f24182809fe74280bdbb1f9280008796a1b007653fd9e365",
+      "size": 1768,
+      "type": "image/png"
+    },
+    {
+      "path": "icons/chat.png",
+      "sha256": "969a9ebd5dbeb244c3ce4b1c4af7f1b94ef709baa6202449aa521659538a7fea",
+      "size": 2056,
+      "type": "image/png"
+    },
+    {
+      "path": "icons/compose.png",
+      "sha256": "1e612b57d003c6270f037fce1c974ce225bca24b9150a3944fe578e8e4e3fd22",
+      "size": 1639,
+      "type": "image/png"
+    },
+    {
+      "path": "icons/nav_activity.png",
+      "sha256": "337a4ea1bbdb1385a7e87970e4b86d192561d224940f4612ffce1053c0dbbcf0",
+      "size": 1739,
+      "type": "image/png"
+    },
+    {
+      "path": "icons/nav_group.png",
+      "sha256": "78e682b1910222bc2337bbe9c51cf06193e9c0319138f9f53fdb2d34d9bfe9df",
+      "size": 2557,
+      "type": "image/png"
+    },
+    {
+      "path": "icons/nav_home.png",
+      "sha256": "01f56c22f58b7802e85bbd828f8a02d6586bb92c8bdc3d8501f82a44ec45aad0",
+      "size": 1930,
+      "type": "image/png"
+    },
+    {
+      "path": "icons/nav_map.png",
+      "sha256": "37724c5d7d4dd760de99a9b21f90552a42b55f01dd4bfe11fbfaeb522922807b",
+      "size": 2276,
+      "type": "image/png"
+    },
+    {
+      "path": "icons/nav_shop.png",
+      "sha256": "b74fe18fe83c7c9464f1a81f9cb1d81871c30f362bff74f9f5c373e163b0fecd",
+      "size": 2158,
+      "type": "image/png"
+    },
+    {
+      "path": "icons/search.png",
+      "sha256": "b1238f879a034907cb5812b8fce4a9b115d59eba65bf4bf9689cc100f4680746",
+      "size": 2275,
+      "type": "image/png"
+    },
+    {
+      "path": "icons/send.png",
+      "sha256": "fb8c20d420df0854c942b947453ce2fed5c50cafa1ae90c4741a97a474583cf4",
+      "size": 1625,
+      "type": "image/png"
+    },
+    {
+      "path": "loading.webp",
+      "sha256": "76cc4ae952089aa8c9a96136d57c602d75e7edbc73048da2b02560ba22c303c1",
+      "size": 11432,
+      "type": "image/webp"
+    }
+  ]
+}

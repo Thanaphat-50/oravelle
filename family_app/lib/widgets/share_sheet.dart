@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/theme_spec.dart';
+import '../theme/themed_widgets.dart';
 
 // =======================================================
 // แชร์โพสต์ (ฟีด / หน้าวิดีโอ ใช้แบบเดียวกัน)
@@ -21,6 +23,7 @@ Future<String?> showShareChannelSheet(BuildContext context) {
     BuildContext sheetContext, {
     required String channel,
     required IconData icon,
+    ThemeSlot? slot,
     required String title,
     required String subtitle,
     required Color color,
@@ -34,7 +37,9 @@ Future<String?> showShareChannelSheet(BuildContext context) {
           color: color.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(14),
         ),
-        child: Icon(icon, color: color, size: 22),
+        child: slot == null
+            ? Icon(icon, color: color, size: 22)
+            : ThemedIcon(slot, color: color, size: 22),
       ),
       title: Text(
         title,
@@ -94,6 +99,7 @@ Future<String?> showShareChannelSheet(BuildContext context) {
               sheetContext,
               channel: 'family',
               icon: Icons.groups_rounded,
+              slot: ThemeSlot.group,
               title: 'ส่งให้กลุ่ม',
               subtitle: 'แชร์เข้าไปในหน้ากลุ่มสมาชิก',
               color: AppColors.primary,

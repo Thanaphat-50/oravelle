@@ -118,6 +118,11 @@ class _FamilyOrbitAppState extends State<FamilyOrbitApp>
   }
 
   Brightness get requestedBrightness {
+    // กำลังลองธีมและเลือกดูโหมดสว่าง/มืดในหน้าลอง → ใช้โหมดนั้นชั่วคราว
+    final Brightness? trial = AppTheming.trialBrightness;
+
+    if (trial != null) return trial;
+
     switch (ThemeController.mode.value) {
       case ThemeMode.light:
         return Brightness.light;

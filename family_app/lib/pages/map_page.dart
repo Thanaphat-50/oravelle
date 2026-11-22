@@ -15,6 +15,8 @@ import '../services/location_tracker.dart';
 import '../services/post_service.dart';
 import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_spec.dart';
+import '../theme/themed_widgets.dart';
 import '../widgets/background_location_prompt.dart';
 import 'chat_room_page.dart';
 import 'user_profile_page.dart';
@@ -787,7 +789,13 @@ class _MapPageState extends State<MapPage> {
   }
 
   String bubbleKey(String text) =>
-      '${AppColors.isDark ? 'dark' : 'light'}|$text';
+      '$pinTheme|${AppColors.isDark ? 'dark' : 'light'}|$text';
+
+  // สีหมุด/ป้ายมาจากธีมที่ใช้อยู่ (รูปโปรไฟล์ไม่เปลี่ยน) — เปลี่ยนธีม → วาดหมุดใหม่
+  String get pinTheme =>
+      '${AppColors.primary.toARGB32()}|${AppColors.surface.toARGB32()}';
+
+  String? drawnPinTheme;
 
   // วาดป้ายของข้อความที่ยังไม่มีรูป แล้ววาดแผนที่ใหม่
   Future<void> prepareStatusBubbles() async {
@@ -929,7 +937,7 @@ class _MapPageState extends State<MapPage> {
   final Set<String> drawingPins = {};
 
   String pinKey(Map<String, dynamic> location) =>
-      '${isMe(location)}|${getProfileImageUrl(location) ?? ''}|'
+      '$pinTheme|${isMe(location)}|${getProfileImageUrl(location) ?? ''}|'
       '${getMemberName(location)}';
 
   // วาดหมุดของสมาชิกที่ยังไม่มีรูปหมุด แล้ววาดแผนที่ใหม่
@@ -1286,6 +1294,15 @@ class _MapPageState extends State<MapPage> {
 
   Set<Marker> buildMarkers() {
     final Set<Marker> markers = {};
+
+    if (drawnPinTheme != pinTheme && familyLocations.isNotEmpty) {
+      drawnPinTheme = pinTheme;
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        prepareStatusBubbles();
+        prepareAvatarPins();
+      });
+    }
 
     for (int index = 0; index < familyLocations.length; index++) {
       final location = familyLocations[index];
@@ -2706,7 +2723,7 @@ class _MapPageState extends State<MapPage> {
           Expanded(
             child: OutlinedButton.icon(
               onPressed: userId == null ? null : () => openChatWith(userId),
-              icon: const Icon(Icons.chat_bubble_outline_rounded),
+              icon: const ThemedIcon(ThemeSlot.chat),
               label: const Text('แชท'),
             ),
           ),
@@ -3126,6 +3143,7 @@ class _MapPageState extends State<MapPage> {
 
             _FamilyMapButton(
               icon: Icons.groups_rounded,
+              slot: ThemeSlot.group,
               tooltip: 'ดูสมาชิกทั้งหมด',
               onPressed: showAllMembers,
             ),
@@ -3625,6 +3643,9 @@ class _MemberInfoTile extends StatelessWidget {
 class _FamilyMapButton extends StatelessWidget {
   final IconData icon;
 
+  // ปุ่มที่ตรงกับไอคอนตามหน้าที่ของธีม (เช่น ดูสมาชิก = กลุ่ม)
+  final ThemeSlot? slot;
+
   final String tooltip;
 
   final bool primary;
@@ -3633,6 +3654,7 @@ class _FamilyMapButton extends StatelessWidget {
 
   const _FamilyMapButton({
     required this.icon,
+    this.slot,
     required this.tooltip,
     required this.onPressed,
     this.primary = false,
@@ -3661,13 +3683,19 @@ class _FamilyMapButton extends StatelessWidget {
             width: 48,
             height: 48,
 
-            child: Icon(
-              icon,
+            child: slot == null
+                ? Icon(
+                    icon,
 
-              color: primary ? AppColors.onPrimary : AppColors.primary,
+                    color: primary ? AppColors.onPrimary : AppColors.primary,
 
-              size: 22,
-            ),
+                    size: 22,
+                  )
+                : ThemedIcon(
+                    slot!,
+                    color: primary ? AppColors.onPrimary : AppColors.primary,
+                    size: 22,
+                  ),
           ),
         ),
       ),

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../services/chat_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_spec.dart';
+import '../theme/themed_widgets.dart';
 import '../widgets/chat_media.dart' show chatDuration;
 import '../widgets/user_avatar.dart';
 import 'chat_room_page.dart';
@@ -368,7 +370,7 @@ class _ChatListPageState extends State<ChatListPage> {
         textInputAction: TextInputAction.search,
         decoration: InputDecoration(
           hintText: 'ค้นหาชื่อหรือกลุ่ม',
-          prefixIcon: Icon(Icons.search_rounded, color: AppColors.muted),
+          prefixIcon: ThemedIcon(ThemeSlot.search, color: AppColors.muted),
           suffixIcon: query.isEmpty
               ? null
               : IconButton(

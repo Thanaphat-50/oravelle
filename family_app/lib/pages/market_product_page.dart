@@ -7,6 +7,8 @@ import '../services/cart_service.dart';
 import '../services/chat_service.dart';
 import '../services/market_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_spec.dart';
+import '../theme/themed_widgets.dart';
 import '../widgets/market_sheets.dart';
 import '../widgets/market_widgets.dart';
 import '../widgets/photo_viewer.dart';
@@ -380,8 +382,8 @@ class _MarketProductPageState extends State<MarketProductPage> {
                               height: 22,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : Icon(
-                              Icons.chat_bubble_outline_rounded,
+                          : ThemedIcon(
+                              ThemeSlot.chat,
                               color: AppColors.navy,
                             ),
                       const SizedBox(height: 3),

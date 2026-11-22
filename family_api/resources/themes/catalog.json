@@ -4,7 +4,7 @@
       "slug": "lavender-original",
       "name": "Lavender Original",
       "description": "ม่วงลาเวนเดอร์ดั้งเดิมของ ORAVELLE สบายตา ใช้ได้ทั้งโหมดสว่างและโหมดมืด",
-      "category": "simple",
+      "category": "default",
       "is_free": true,
       "target_price_thb": null,
       "supports_light": true,
@@ -22,36 +22,8 @@
         "#F5F6FA",
         "#FFFFFF",
         "#F0F1FF"
-      ]
-    },
-    {
-      "slug": "ocean-blue",
-      "name": "Ocean Blue",
-      "description": "ขาว–ฟ้า เรียบสะอาด มีลายคลื่นจาง ๆ บนแถบหัวและพื้นหลัง",
-      "category": "simple",
-      "is_free": false,
-      "target_price_thb": 19,
-      "supports_light": true,
-      "supports_dark": true,
-      "changes": [
-        "สีขาว–ฟ้าทั้งแอป (ปุ่ม ป้าย การ์ด ช่องกรอก)",
-        "ลายคลื่นบนแถบหัวและพื้นหลังหน้าหลัก",
-        "ภาพเรือใบในหน้าที่ยังไม่มีข้อมูล",
-        "พื้นหลังแชทลายฟองอากาศ",
-        "ไอคอนแบบเส้นบาง"
       ],
-      "products": {
-        "google_play": "theme_ocean_blue",
-        "test": "test_theme_ocean_blue"
-      },
-      "version": 2,
-      "sort_order": 10,
-      "swatch": [
-        "#1F7AE0",
-        "#F3F8FD",
-        "#FFFFFF",
-        "#E6F1FD"
-      ]
+      "style": "ธีมเริ่มต้นของ ORAVELLE ฟรีเสมอ ใช้ได้ทั้งโหมดสว่างและโหมดมืด"
     },
     {
       "slug": "matcha-garden",
@@ -80,7 +52,38 @@
         "#F7F3E8",
         "#FFFDF7",
         "#EAF1E1"
-      ]
+      ],
+      "style": "สวนชาเขียวอบอุ่น กิ่งใบไม้ ถ้วยชา และพื้นหลังลายใบไม้"
+    },
+    {
+      "slug": "ocean-blue",
+      "name": "Ocean Blue",
+      "description": "ขาว–ฟ้า เรียบสะอาด มีลายคลื่นจาง ๆ บนแถบหัวและพื้นหลัง",
+      "category": "simple",
+      "is_free": false,
+      "target_price_thb": 19,
+      "supports_light": true,
+      "supports_dark": true,
+      "changes": [
+        "สีขาว–ฟ้าทั้งแอป (ปุ่ม ป้าย การ์ด ช่องกรอก)",
+        "ลายคลื่นบนแถบหัวและพื้นหลังหน้าหลัก",
+        "ภาพเรือใบในหน้าที่ยังไม่มีข้อมูล",
+        "พื้นหลังแชทลายฟองอากาศ",
+        "ไอคอนแบบเส้นบาง"
+      ],
+      "products": {
+        "google_play": "theme_ocean_blue",
+        "test": "test_theme_ocean_blue"
+      },
+      "version": 2,
+      "sort_order": 10,
+      "swatch": [
+        "#1F7AE0",
+        "#F3F8FD",
+        "#FFFFFF",
+        "#E6F1FD"
+      ],
+      "status": "retired"
     },
     {
       "slug": "cosmic-orbit",
@@ -110,7 +113,107 @@
         "#070A1A",
         "#11162E",
         "#221F4D"
-      ]
+      ],
+      "status": "retired"
+    },
+    {
+      "slug": "cat-gang",
+      "name": "แก๊งแมวขี้เล่น",
+      "category": "cute",
+      "is_free": false,
+      "target_price_thb": 29,
+      "supports_light": true,
+      "supports_dark": true,
+      "featured": false,
+      "released_at": "2026-11-17",
+      "version": 1,
+      "sort_order": 40,
+      "description": "แก๊งแมวสีส้มขี้เล่นทั่วทั้งแอป ไอคอนอุ้งเท้าและปลา กล่องแชทนุ่มนวล พื้นหลังเรียบอ่านง่าย",
+      "style": "น่ารัก สบายตา โทนส้มพีชกับครีม ลายอุ้งเท้าจาง ๆ ไม่รบกวนตัวหนังสือ",
+      "changes": [
+        "ชุดไอคอนแมว 11 ไอคอน (ย้อนกลับ หน้าหลัก ร้านค้า กลุ่ม ตำแหน่ง กิจกรรม ค้นหา แชท แจ้งเตือน สร้างโพสต์ ส่ง)",
+        "แมวและอุ้งเท้าบนแถบหัวและพื้นหลังหน้าหลัก",
+        "ภาพแมวในหน้าที่ยังไม่มีข้อมูลและตอนโหลด",
+        "พื้นหลังแชทลายอุ้งเท้าจาง ๆ",
+        "สีส้มพีช–ครีม ทั้งโหมดสว่างและมืด"
+      ],
+      "products": {
+        "google_play": "theme_cat_gang",
+        "test": "test_theme_cat_gang"
+      },
+      "swatch": [
+        "#D96A3D",
+        "#FFF8F1",
+        "#FFFFFF",
+        "#FFE9DC"
+      ],
+      "status": "active"
+    },
+    {
+      "slug": "pixel-adventure",
+      "name": "Pixel Adventure",
+      "category": "game",
+      "is_free": false,
+      "target_price_thb": 59,
+      "supports_light": true,
+      "supports_dark": true,
+      "featured": false,
+      "released_at": "2026-11-17",
+      "version": 1,
+      "sort_order": 50,
+      "description": "โลกพิกเซลผจญภัย ไอคอนบ้าน หีบสมบัติ เหรียญ และสมุดภารกิจแบบพิกเซล",
+      "style": "เกมพิกเซลย้อนยุค ทุ่งหญ้า เมฆ และเหรียญทอง ขอบมุมคมแบบพิกเซล",
+      "changes": [
+        "ชุดไอคอนพิกเซล 11 ไอคอน (ย้อนกลับ หน้าหลัก ร้านค้า กลุ่ม ตำแหน่ง กิจกรรม ค้นหา แชท แจ้งเตือน สร้างโพสต์ ส่ง)",
+        "ทุ่งหญ้าและเมฆพิกเซลบนแถบหัวและพื้นหลังหน้าหลัก",
+        "หีบสมบัติในหน้าที่ยังไม่มีข้อมูล เหรียญหมุนตอนโหลด (ภาพนิ่ง)",
+        "พื้นหลังแชทลายพิกเซล",
+        "มุมการ์ดและปุ่มคมแบบเกม ทั้งโหมดสว่างและมืด"
+      ],
+      "products": {
+        "google_play": "theme_pixel_adventure",
+        "test": "test_theme_pixel_adventure"
+      },
+      "swatch": [
+        "#2F7F33",
+        "#F4F1E6",
+        "#FFFDF6",
+        "#E3F1DC"
+      ],
+      "status": "active"
+    },
+    {
+      "slug": "magic-sword",
+      "name": "Magic Sword",
+      "category": "fantasy",
+      "is_free": false,
+      "target_price_thb": 79,
+      "supports_light": true,
+      "supports_dark": true,
+      "featured": true,
+      "released_at": "2026-11-17",
+      "version": 1,
+      "sort_order": 60,
+      "description": "โลกแฟนตาซี ดาบ โล่ คริสตัล และกระดิ่งเวทมนตร์ พร้อมกรอบลายทองทั่วทั้งแอป",
+      "style": "แฟนตาซีโทนน้ำเงินราชสำนักกับทอง คริสตัลเรืองแสงจาง ๆ อ่านง่ายทั้งสว่างและมืด",
+      "changes": [
+        "ชุดไอคอนแฟนตาซี 11 ไอคอน (ดาบย้อนกลับ ปราสาท ถุงสมบัติ โล่ หมุดเข็มทิศ สมุดภารกิจ แว่นค้นหา กล่องคำพูด กระดิ่งเวท ปากกาขนนก ลูกศรเวท)",
+        "ปราสาทและคริสตัลบนแถบหัวและพื้นหลังหน้าหลัก",
+        "ภาพดาบกับโล่ในหน้าที่ยังไม่มีข้อมูลและตอนโหลด",
+        "พื้นหลังแชทลายดาวเวท",
+        "สีน้ำเงิน–ทอง ทั้งโหมดสว่างและมืด"
+      ],
+      "products": {
+        "google_play": "theme_magic_sword",
+        "test": "test_theme_magic_sword"
+      },
+      "swatch": [
+        "#2F4FA8",
+        "#F3F1EA",
+        "#FFFFFF",
+        "#E3E8F7"
+      ],
+      "status": "active"
     }
   ]
 }

@@ -918,7 +918,7 @@ Route::get('/theme-files/{version}/{path}', [ThemeController::class, 'file'])
 
 // ภาพตัวอย่างธีมในร้าน (ไม่ต้องมีสิทธิ์)
 Route::get('/theme-previews/{slug}/{name}', [ThemeController::class, 'preview'])
-    ->where(['slug' => '[a-z0-9\-]+', 'name' => '[a-z]+'])
+    ->where(['slug' => '[a-z0-9\-]+', 'name' => '[a-z][a-z_]+'])
     ->middleware('throttle:240,1')
     ->name('themes.preview');
 

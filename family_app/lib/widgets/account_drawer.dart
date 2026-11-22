@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/theme_spec.dart';
+import '../theme/themed_widgets.dart';
 import 'user_avatar.dart';
 
 // =======================================================
@@ -177,6 +179,7 @@ class _AccountDrawerState extends State<AccountDrawer> {
   Widget buildItem({
     required AccountMenuItem item,
     required IconData icon,
+    ThemeSlot? slot,
     required String title,
     String? subtitle,
     Color? color,
@@ -189,7 +192,10 @@ class _AccountDrawerState extends State<AccountDrawer> {
       onTap: () => select(item),
       minTileHeight: 52,
       contentPadding: const EdgeInsets.symmetric(horizontal: 18),
-      leading: Icon(icon, color: iconColor, size: 24),
+      // เมนูที่ตรงกับไอคอนตามหน้าที่ของธีม (แจ้งเตือน / กลุ่ม) ใช้ไอคอนของธีม
+      leading: slot == null
+          ? Icon(icon, color: iconColor, size: 24)
+          : ThemedIcon(slot, color: iconColor, size: 24),
       minLeadingWidth: 28,
       title: Text(
         title,
@@ -306,6 +312,7 @@ class _AccountDrawerState extends State<AccountDrawer> {
                     buildItem(
                       item: AccountMenuItem.notifications,
                       icon: Icons.notifications_none_rounded,
+                      slot: ThemeSlot.bell,
                       title: 'การแจ้งเตือน',
                       badge: widget.unreadNotifications,
                     ),
@@ -314,6 +321,7 @@ class _AccountDrawerState extends State<AccountDrawer> {
                     buildItem(
                       item: AccountMenuItem.family,
                       icon: Icons.groups_rounded,
+                      slot: ThemeSlot.group,
                       title: 'กลุ่มของฉัน',
                       subtitle: loaded && !hasFamily
                           ? 'สร้างหรือเข้าร่วมกลุ่ม'

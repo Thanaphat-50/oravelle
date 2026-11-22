@@ -2828,7 +2828,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 borderRadius: BorderRadius.circular(14),
               ),
             ),
-            icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+            icon: const ThemedIcon(ThemeSlot.chat, size: 18),
             label: const Text('ห้องแชท'),
           ),
         ],

@@ -10,6 +10,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/theme_spec.dart';
+import '../theme/themed_widgets.dart';
 
 // =======================================================
 // สื่อในห้องแชท: ลิงก์ / สิทธิ์กล้อง-ไมค์ / เมนูแนบ / ไฟล์ / ข้อความเสียง
@@ -1051,8 +1053,8 @@ class ChatVoiceRecorderBar extends StatelessWidget {
                         backgroundColor: AppColors.primary,
                         minimumSize: const Size(44, 44),
                       ),
-                      icon: const Icon(
-                        Icons.send_rounded,
+                      icon: const ThemedIcon(
+                        ThemeSlot.send,
                         color: Colors.white,
                         size: 20,
                       ),

@@ -15,22 +15,32 @@ import 'app_theme.dart';
 enum ThemeIconStyle { rounded, outlined, sharp }
 
 // ช่องไอคอนที่ธีมเปลี่ยนรูปได้ (ความหมายต้องเหมือนเดิม: บ้าน = หน้าหลัก ฯลฯ)
+// label = ชื่อหน้าที่ แสดงในหน้ารายละเอียดธีม
 enum ThemeSlot {
-  home('nav_home'),
-  shop('nav_shop'),
-  group('nav_group'),
-  map('nav_map'),
-  activity('nav_activity'),
-  search('search'),
-  chat('chat'),
-  bell('bell'),
-  back('back'),
-  compose('compose'),
-  send('send');
+  back('back', 'ย้อนกลับ'),
+  home('nav_home', 'หน้าหลัก'),
+  shop('nav_shop', 'ร้านค้า'),
+  group('nav_group', 'กลุ่ม'),
+  map('nav_map', 'ตำแหน่ง'),
+  activity('nav_activity', 'กิจกรรม'),
+  search('search', 'ค้นหา'),
+  chat('chat', 'แชท'),
+  bell('bell', 'แจ้งเตือน'),
+  compose('compose', 'สร้างโพสต์'),
+  send('send', 'ส่ง');
 
   final String key;
+  final String label;
 
-  const ThemeSlot(this.key);
+  const ThemeSlot(this.key, this.label);
+
+  static ThemeSlot? byKey(String key) {
+    for (final ThemeSlot slot in values) {
+      if (slot.key == key) return slot;
+    }
+
+    return null;
+  }
 }
 
 // ไฟล์ภาพตกแต่ง (path เต็มในเครื่อง หลังตรวจไฟล์แล้ว)
@@ -41,8 +51,9 @@ class ThemeDecor {
   final String? headerLight;
   final String? headerDark;
 
-  // ภาพประกอบหน้าว่าง (ยังไม่มีข้อมูล)
+  // ภาพประกอบหน้าว่าง (ยังไม่มีข้อมูล) / ตอนกำลังโหลด
   final String? emptyArt;
+  final String? loadingArt;
 
   final String? chatLight;
   final String? chatDark;
@@ -56,6 +67,7 @@ class ThemeDecor {
     this.headerLight,
     this.headerDark,
     this.emptyArt,
+    this.loadingArt,
     this.chatLight,
     this.chatDark,
     this.icons = const {},
@@ -207,6 +219,7 @@ class AppThemeSpec {
         headerLight: file(header['light']),
         headerDark: file(header['dark']),
         emptyArt: file(decor['empty']),
+        loadingArt: file(decor['loading']),
         chatLight: file(chat['light']),
         chatDark: file(chat['dark']),
         icons: {

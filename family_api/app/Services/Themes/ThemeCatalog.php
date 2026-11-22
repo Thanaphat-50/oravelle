@@ -6,6 +6,7 @@ use App\Models\Theme;
 use App\Models\ThemeProduct;
 use App\Models\ThemeVersion;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 // =======================================================
@@ -27,7 +28,8 @@ class ThemeCatalog
 
     public const MIME = ['png' => 'image/png', 'webp' => 'image/webp', 'jpg' => 'image/jpeg'];
 
-    public const PREVIEWS = ['feed', 'chat', 'shop', 'profile', 'activity', 'map'];
+    // ชื่อไฟล์ภาพในร้าน: cover, <หน้า>, <หน้า>_dark, icon_<หน้าที่>  (.webp หรือ .png)
+    public const PREVIEW_PATTERN = '/^[a-z][a-z_]{1,40}$/';
 
     public static function basePath(): string
     {
@@ -64,13 +66,37 @@ class ThemeCatalog
 
     public static function previewFile(string $slug, string $name): ?string
     {
-        if (!in_array($name, self::PREVIEWS, true) || !preg_match(self::SLUG_PATTERN, $slug)) {
+        if (!preg_match(self::PREVIEW_PATTERN, $name) || !preg_match(self::SLUG_PATTERN, $slug)) {
             return null;
         }
 
-        $file = self::previewDir($slug) . "/{$name}.webp";
+        foreach (['webp', 'png'] as $ext) {
+            $file = self::previewDir($slug) . "/{$name}.{$ext}";
 
-        return is_file($file) ? $file : null;
+            if (is_file($file)) {
+                return $file;
+            }
+        }
+
+        return null;
+    }
+
+    // ภาพในร้านที่มีอยู่จริงของธีมนี้ (ชื่อไม่รวมนามสกุล)
+    public static function previewNames(string $slug): array
+    {
+        $names = [];
+
+        foreach (glob(self::previewDir($slug) . '/*.{webp,png}', GLOB_BRACE) ?: [] as $file) {
+            $name = pathinfo($file, PATHINFO_FILENAME);
+
+            if (preg_match(self::PREVIEW_PATTERN, $name)) {
+                $names[] = $name;
+            }
+        }
+
+        sort($names);
+
+        return array_values(array_unique($names));
     }
 
     // =====================================================
@@ -137,6 +163,9 @@ class ThemeCatalog
 
         $errors = [];
 
+        // คอลัมน์ร้านรอบ 2 (migration 2026_11_28_100000) — migration เก่าที่เรียก sync ก่อนหน้านั้นยังรันบนฐานข้อมูลใหม่ได้
+        $storeFields = Schema::hasColumn('themes', 'featured');
+
         foreach ($catalog['themes'] as $entry) {
             $slug = (string) ($entry['slug'] ?? '');
 
@@ -158,13 +187,12 @@ class ThemeCatalog
                 }
             }
 
-            $previews = array_values(array_filter(
-                self::PREVIEWS,
-                fn (string $name) => self::previewFile($slug, $name) !== null,
-            ));
+            $previews = self::previewNames($slug);
 
-            DB::transaction(function () use ($entry, $slug, $version, $manifest, $previews) {
-                $theme = Theme::query()->updateOrCreate(['slug' => $slug], [
+            $status = in_array($entry['status'] ?? 'active', Theme::STATUSES, true) ? $entry['status'] ?? 'active' : 'active';
+
+            DB::transaction(function () use ($entry, $slug, $version, $manifest, $previews, $status, $storeFields) {
+                $attributes = [
                     'name' => (string) $entry['name'],
                     'description' => (string) $entry['description'],
                     'category' => (string) $entry['category'],
@@ -179,8 +207,18 @@ class ThemeCatalog
                         fn ($c) => is_string($c) && preg_match('/^#[0-9A-Fa-f]{6}$/', $c),
                     )),
                     'sort_order' => (int) ($entry['sort_order'] ?? 0),
-                    'status' => 'active',
-                ]);
+                    'status' => $status,
+                ];
+
+                if ($storeFields) {
+                    $attributes += [
+                        'featured' => (bool) ($entry['featured'] ?? false),
+                        'style' => isset($entry['style']) ? (string) $entry['style'] : null,
+                        'released_at' => $entry['released_at'] ?? null,
+                    ];
+                }
+
+                $theme = Theme::query()->updateOrCreate(['slug' => $slug], $attributes);
 
                 if ($manifest !== null) {
                     $total = $manifest['total_bytes'];

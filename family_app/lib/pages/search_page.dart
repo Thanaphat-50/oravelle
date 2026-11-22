@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import '../services/api_helper.dart';
 import '../services/search_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_spec.dart';
+import '../theme/themed_widgets.dart';
 import '../widgets/user_avatar.dart';
 import 'feed_page.dart';
 import 'user_profile_page.dart';
@@ -135,7 +137,7 @@ class _SearchPageState extends State<SearchPage>
           onSubmitted: submit,
           decoration: InputDecoration(
             hintText: inGroup ? 'ค้นหาโพสต์ในกลุ่ม' : 'ค้นหาโพสต์หรือผู้ใช้',
-            prefixIcon: const Icon(Icons.search_rounded),
+            prefixIcon: const ThemedIcon(ThemeSlot.search),
             suffixIcon: controller.text.isEmpty
                 ? null
                 : IconButton(

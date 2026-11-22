@@ -44,15 +44,26 @@ class ThemePreview {
 
   const ThemePreview(this.name, this.url);
 
-  String get label => switch (name) {
+  String get label => screenLabel(name);
+
+  static String screenLabel(String name) => switch (name) {
     'feed' => 'ฟีด',
     'chat' => 'แชท',
     'shop' => 'ร้านค้า',
+    'group' => 'กลุ่ม',
     'profile' => 'โปรไฟล์',
     'activity' => 'กิจกรรม',
+    'settings' => 'ตั้งค่า',
+    'components' => 'ชิ้นส่วน',
     'map' => 'ตำแหน่ง',
     _ => name,
   };
+
+  static List<ThemePreview> listFrom(dynamic list) => [
+    for (final dynamic item in list as List? ?? const [])
+      if (item is Map && item['url'] is String && item['name'] != null)
+        ThemePreview(item['name'].toString(), item['url'] as String),
+  ];
 }
 
 class ThemeListing {
@@ -64,7 +75,25 @@ class ThemeListing {
   final bool supportsLight;
   final bool supportsDark;
   final List<String> changes;
-  final List<ThemePreview> previews;
+
+  // ภาพหน้าจอจริงจากหน้าลองธีม (ฟีด แชท ร้านค้า กลุ่ม โปรไฟล์ กิจกรรม ตั้งค่า ชิ้นส่วน) แยกโหมด
+  final List<ThemePreview> screensLight;
+  final List<ThemePreview> screensDark;
+
+  // ภาพปกในร้าน (ภาพประกอบของธีม)
+  final String? coverUrl;
+
+  // ไอคอนตามหน้าที่ของธีม: key ของ ThemeSlot → url ภาพขาวพื้นใส (ไม่มี = ใช้ไอคอนมาตรฐาน)
+  final Map<String, String> iconPreviews;
+
+  // แนวทางของธีม (หน้ารายละเอียด)
+  final String? style;
+  final bool featured;
+
+  // เลิกขายแล้ว: ซ่อนจากร้าน ผู้ที่มีสิทธิ์ยังใช้ได้ใน "ธีมของฉัน"
+  final bool retired;
+  final DateTime? releasedAt;
+
   final int? version;
   final int? minAppBuild;
   final int? packBytes;
@@ -85,7 +114,14 @@ class ThemeListing {
     required this.supportsLight,
     required this.supportsDark,
     required this.changes,
-    required this.previews,
+    this.screensLight = const [],
+    this.screensDark = const [],
+    this.coverUrl,
+    this.iconPreviews = const {},
+    this.style,
+    this.featured = false,
+    this.retired = false,
+    this.releasedAt,
     required this.version,
     required this.minAppBuild,
     required this.packBytes,
@@ -99,6 +135,8 @@ class ThemeListing {
   factory ThemeListing.fromJson(Map<String, dynamic> json) {
     final dynamic entitlement = json['entitlement'];
 
+    final dynamic screens = json['screens'];
+
     return ThemeListing(
       slug: json['slug']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
@@ -111,11 +149,25 @@ class ThemeListing {
         for (final dynamic item in json['changes'] as List? ?? const [])
           item.toString(),
       ],
-      previews: [
-        for (final dynamic item in json['previews'] as List? ?? const [])
-          if (item is Map && item['url'] is String)
-            ThemePreview(item['name'].toString(), item['url'] as String),
-      ],
+      // เซิร์ฟเวอร์รุ่นก่อนส่งแค่ previews (โหมดสว่าง)
+      screensLight: ThemePreview.listFrom(
+        screens is Map ? screens['light'] : json['previews'],
+      ),
+      screensDark: ThemePreview.listFrom(
+        screens is Map ? screens['dark'] : null,
+      ),
+      coverUrl: json['cover_url'] is String
+          ? json['cover_url'] as String
+          : null,
+      iconPreviews: {
+        for (final dynamic item in json['icon_previews'] as List? ?? const [])
+          if (item is Map && item['slot'] is String && item['url'] is String)
+            item['slot'] as String: item['url'] as String,
+      },
+      style: json['style']?.toString(),
+      featured: json['featured'] == true,
+      retired: json['retired'] == true,
+      releasedAt: DateTime.tryParse(json['released_at']?.toString() ?? ''),
       version: (json['version'] as num?)?.toInt(),
       minAppBuild: (json['min_app_build'] as num?)?.toInt(),
       packBytes: (json['pack_bytes'] as num?)?.toInt(),
@@ -136,14 +188,57 @@ class ThemeListing {
 
   bool get builtIn => slug == AppThemeSpec.freeId;
 
+  // ภาพหน้าจอของโหมดที่ขอ (ไม่มีภาพโหมดมืด → ใช้ภาพที่มี)
+  List<ThemePreview> screens(Brightness brightness) =>
+      brightness == Brightness.dark && screensDark.isNotEmpty
+      ? screensDark
+      : screensLight;
+
+  // ภาพแรกสำหรับการ์ดในร้าน (ฟีด)
+  String? thumbnail(Brightness brightness) {
+    final List<ThemePreview> list = screens(brightness);
+
+    return list.isEmpty ? coverUrl : list.first.url;
+  }
+
+  // ค้นหาจากชื่อ คำอธิบาย แนวทาง และชื่อหมวด
+  bool matches(String query) {
+    final String q = query.trim().toLowerCase();
+
+    if (q.isEmpty) return true;
+
+    return [
+      name,
+      description,
+      style ?? '',
+      categoryLabel(category),
+    ].any((text) => text.toLowerCase().contains(q));
+  }
+
   String get modesLabel => supportsLight && supportsDark
       ? 'สว่าง • มืด'
       : (supportsDark ? 'เฉพาะโหมดมืด' : 'เฉพาะโหมดสว่าง');
 
+  // หมวดในร้าน (โหมดสว่าง/มืดเป็นการตั้งค่าฟรี ไม่ใช่หมวดสินค้า)
+  static const List<String> storeCategories = [
+    'cartoon',
+    'anime',
+    'game',
+    'fantasy',
+    'cute',
+    'nature',
+  ];
+
   static String categoryLabel(String category) => switch (category) {
-    'simple' => 'เรียบง่าย',
+    'cartoon' => 'การ์ตูน',
+    'anime' => 'อนิเมะ',
+    'game' => 'เกม',
+    'fantasy' => 'แฟนตาซี',
+    'cute' => 'น่ารัก',
     'nature' => 'ธรรมชาติ',
-    'dark' => 'โหมดมืด',
+    'default' => 'ธีมเริ่มต้น',
+    'simple' => 'เรียบง่าย',
+    'dark' => 'โทนมืด',
     _ => category,
   };
 
@@ -397,6 +492,17 @@ class ThemeService {
     AppTheming.setStandardIcons(value);
   }
 
+  // ห้องแชทที่ตั้งพื้นหลังเองไว้: ใช้พื้นหลังของธีมแทน (true) / เก็บที่ตั้งเอง (false)
+  static bool get preferThemeChat => _state['prefer_theme_chat'] == true;
+
+  static Future<void> setPreferThemeChat(bool value) async {
+    _state['prefer_theme_chat'] = value;
+
+    await _saveState();
+
+    AppTheming.setPreferThemeChat(value);
+  }
+
   static bool _withinOfflineGrace(String slug) {
     final Map entitlements = _state['entitlements'] as Map? ?? const {};
 
@@ -511,6 +617,17 @@ class ThemeService {
     } catch (e) {
       AppLog.warn('Theme upgrade failed', e);
     }
+  }
+
+  // ชุดธีมเวอร์ชันล่าสุดอยู่ในเครื่องครบแล้วหรือยัง (ปุ่ม "ดาวน์โหลด" / "ใช้งาน")
+  static Future<bool> isDownloaded(ThemeListing theme) async {
+    if (theme.builtIn) return true;
+
+    final int? userId = _userId ?? await AuthService.userId();
+
+    if (userId == null) return false;
+
+    return await _localSpec(userId, theme.slug, theme.version ?? 0) != null;
   }
 
   static String? get activeSlug =>

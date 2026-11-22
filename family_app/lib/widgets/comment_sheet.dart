@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../pages/user_profile_page.dart';
 import '../services/post_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_spec.dart';
+import '../theme/themed_widgets.dart';
 import 'comment_media.dart';
 import 'community_sheets.dart';
 import 'hashtag_text.dart';
@@ -429,8 +431,8 @@ class _CommentsSheetState extends State<CommentsSheet> {
                                   strokeWidth: 2,
                                 ),
                               )
-                            : Icon(
-                                Icons.send_rounded,
+                            : ThemedIcon(
+                                ThemeSlot.send,
                                 color: canSend
                                     ? AppColors.primary
                                     : AppColors.muted,

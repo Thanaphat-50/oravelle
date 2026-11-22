@@ -1,0 +1,195 @@
+{
+  "format": 1,
+  "slug": "magic-sword",
+  "version": 1,
+  "name": "Magic Sword",
+  "min_app_build": 1,
+  "modes": {
+    "light": {
+      "primary": "#2F4FA8",
+      "primary_dark": "#233D86",
+      "secondary": "#B8862B",
+      "background": "#F3F1EA",
+      "surface": "#FFFFFF",
+      "fill": "#EEEBE0",
+      "border": "#E2DCCB",
+      "soft_primary": "#E3E8F7",
+      "soft_secondary": "#F7EBCF",
+      "text": "#1C2233",
+      "text_muted": "#6A6F80",
+      "text_subtle": "#3A4157",
+      "market": "#B7791F",
+      "warning": "#C9952F",
+      "soft_warning": "#F7EBCF"
+    },
+    "dark": {
+      "primary": "#8FA8FF",
+      "primary_dark": "#6E8BF0",
+      "secondary": "#E7B95A",
+      "background": "#0E1424",
+      "surface": "#161E33",
+      "fill": "#1E2742",
+      "border": "#2A3554",
+      "soft_primary": "#1F2C55",
+      "soft_secondary": "#3A2F14",
+      "text": "#EEF1FA",
+      "text_muted": "#9AA3BD",
+      "text_subtle": "#CCD3E6",
+      "market": "#E7B95A",
+      "on_primary": "#0B1020",
+      "warning": "#E7B95A",
+      "soft_warning": "#3A2F14"
+    }
+  },
+  "shape": {
+    "corner_scale": 0.9
+  },
+  "icons": {
+    "style": "sharp",
+    "files": {
+      "back": "icons/back.png",
+      "nav_home": "icons/nav_home.png",
+      "nav_shop": "icons/nav_shop.png",
+      "nav_group": "icons/nav_group.png",
+      "nav_map": "icons/nav_map.png",
+      "nav_activity": "icons/nav_activity.png",
+      "search": "icons/search.png",
+      "chat": "icons/chat.png",
+      "bell": "icons/bell.png",
+      "compose": "icons/compose.png",
+      "send": "icons/send.png"
+    }
+  },
+  "decor": {
+    "background": {
+      "light": "bg_light.webp",
+      "dark": "bg_dark.webp"
+    },
+    "header": {
+      "light": "header_light.webp",
+      "dark": "header_dark.webp"
+    },
+    "empty": "empty.webp",
+    "loading": "loading.webp",
+    "chat_background": {
+      "light": "chat_light.webp",
+      "dark": "chat_dark.webp"
+    }
+  },
+  "assets": [
+    {
+      "path": "bg_dark.webp",
+      "sha256": "f99f2a1cdd9bfe652dd5faa8487d107fef28cad9c0f3b7832769ccda2dcb45ac",
+      "size": 7646,
+      "type": "image/webp"
+    },
+    {
+      "path": "bg_light.webp",
+      "sha256": "18f2ab46ee4a5850f09bca689172df1e5a3fff2fb3f969812d74a4977fba9aa3",
+      "size": 9138,
+      "type": "image/webp"
+    },
+    {
+      "path": "chat_dark.webp",
+      "sha256": "bd181e9fc05ffe8e94b85275cc647ff095020f3bc14f265f99fed55d3ecad82d",
+      "size": 6410,
+      "type": "image/webp"
+    },
+    {
+      "path": "chat_light.webp",
+      "sha256": "299a47874a222f4c974bdf8769e1a3c7a243dc3641e4cb37339cc95fb5425276",
+      "size": 7214,
+      "type": "image/webp"
+    },
+    {
+      "path": "empty.webp",
+      "sha256": "0eca39f0a3eb4c09e8929ed86561158f520a620d50b2d1f078f4da2de2ea5b6e",
+      "size": 12950,
+      "type": "image/webp"
+    },
+    {
+      "path": "header_dark.webp",
+      "sha256": "a4c3a5e7dcde429328bc45c67723212ab5e9178c7d6032d3ebeaa12e97e7c5cf",
+      "size": 5738,
+      "type": "image/webp"
+    },
+    {
+      "path": "header_light.webp",
+      "sha256": "1713a196641901370b2640d1b27692518a12adbaa618f9dcb38fb2667ffcfe02",
+      "size": 5586,
+      "type": "image/webp"
+    },
+    {
+      "path": "icons/back.png",
+      "sha256": "38f2782808774258785ffa3406087ba113c8cf593f63b19049ea6a4d8120f6c0",
+      "size": 1269,
+      "type": "image/png"
+    },
+    {
+      "path": "icons/bell.png",
+      "sha256": "9026fc0b540939e39434c8d7aff883376c8ccd14c58a3cf52f51067d53e0a97d",
+      "size": 2258,
+      "type": "image/png"
+    },
+    {
+      "path": "icons/chat.png",
+      "sha256": "20d03877eecc28232750426186dc75fd4924be9fa84790a1e072ecdcd239b443",
+      "size": 2039,
+      "type": "image/png"
+    },
+    {
+      "path": "icons/compose.png",
+      "sha256": "ba09b9f1eda3f9e00bf0f1c1995a26bcb4c3d1c9ed430aa7c37de6a957f48bff",
+      "size": 2304,
+      "type": "image/png"
+    },
+    {
+      "path": "icons/nav_activity.png",
+      "sha256": "7018b55f400ca761aac556072eda51e430352b69696c348524066800657457ce",
+      "size": 1677,
+      "type": "image/png"
+    },
+    {
+      "path": "icons/nav_group.png",
+      "sha256": "da4c388238196e3997adb286a34bc71c72c2d87b2d45a22639db17e703e2a2c0",
+      "size": 2356,
+      "type": "image/png"
+    },
+    {
+      "path": "icons/nav_home.png",
+      "sha256": "2423aa3d3100a8d27be8dd09be45b2be4fdbd4e3c27098843c7ba571375e3f02",
+      "size": 1450,
+      "type": "image/png"
+    },
+    {
+      "path": "icons/nav_map.png",
+      "sha256": "084868a73f5af0760a92c34e16c00e0ea39f13a9079ee240efc0915f6199a34b",
+      "size": 2531,
+      "type": "image/png"
+    },
+    {
+      "path": "icons/nav_shop.png",
+      "sha256": "e635dfe248d3d6a44d10b33766600001d6ad8895a325c05cb9fa138671a11989",
+      "size": 2510,
+      "type": "image/png"
+    },
+    {
+      "path": "icons/search.png",
+      "sha256": "d9e5e9b46a01b04cad011cd44792bc0265308628098fd2177cbc16f22a49a61c",
+      "size": 2548,
+      "type": "image/png"
+    },
+    {
+      "path": "icons/send.png",
+      "sha256": "08467a21a996e06aec7856cfd31d4931803f8bffb2c7db3ff8c1d5dcc92a7abd",
+      "size": 1331,
+      "type": "image/png"
+    },
+    {
+      "path": "loading.webp",
+      "sha256": "065739db1748e0b8a68b57991c1a86cdee9b4cc927e0fda97044e2c398deea22",
+      "size": 9256,
+      "type": "image/webp"
+    }
+  ]
+}

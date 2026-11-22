@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../data/market_data.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_spec.dart';
+import '../theme/themed_widgets.dart';
 import 'community_sheets.dart' show showReportReasonSheet;
 
 // =======================================================
@@ -249,7 +251,7 @@ class _ProvincePickerState extends State<_ProvincePicker> {
                 },
                 decoration: InputDecoration(
                   hintText: 'ค้นหาจังหวัด',
-                  prefixIcon: const Icon(Icons.search_rounded),
+                  prefixIcon: const ThemedIcon(ThemeSlot.search),
                   filled: true,
                   fillColor: AppColors.fill,
                   border: OutlineInputBorder(

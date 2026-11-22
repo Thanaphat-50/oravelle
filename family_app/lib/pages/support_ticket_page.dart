@@ -8,6 +8,8 @@ import '../data/market_data.dart';
 import '../services/api_helper.dart';
 import '../services/support_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_spec.dart';
+import '../theme/themed_widgets.dart';
 import '../widgets/photo_viewer.dart';
 import '../widgets/support_widgets.dart';
 import 'support_ticket_form_page.dart';
@@ -543,7 +545,7 @@ class _SupportTicketPageState extends State<SupportTicketPage> {
                             color: Colors.white,
                           ),
                         )
-                      : const Icon(Icons.send_rounded),
+                      : const ThemedIcon(ThemeSlot.send),
                 ),
               ],
             ),

@@ -7,6 +7,8 @@ import '../data/market_data.dart';
 import '../services/chat_service.dart';
 import '../services/order_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_spec.dart';
+import '../theme/themed_widgets.dart';
 import '../widgets/market_widgets.dart' show ShopContactButtons;
 import '../widgets/photo_viewer.dart';
 import '../widgets/promptpay_qr.dart';
@@ -1115,7 +1117,7 @@ class _OrderPageState extends State<OrderPage> {
           minimumSize: const Size(0, 44),
         ),
         onPressed: isOpeningChat ? null : () => openChat(data),
-        icon: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
+        icon: const ThemedIcon(ThemeSlot.chat, size: 19),
         label: Text(isSeller ? 'แชทกับลูกค้า' : 'แชทกับร้าน'),
       ),
     );

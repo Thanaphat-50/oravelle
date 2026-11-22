@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/app_theming.dart';
 import '../theme/theme_spec.dart';
 import '../theme/themed_widgets.dart';
 import 'chat_widgets.dart';
@@ -18,8 +19,11 @@ enum ThemePreviewScreen {
   feed('ฟีด'),
   chat('แชท'),
   shop('ร้านค้า'),
+  group('กลุ่ม'),
   profile('โปรไฟล์'),
-  activity('กิจกรรม');
+  activity('กิจกรรม'),
+  settings('ตั้งค่า'),
+  components('ชิ้นส่วน');
 
   final String label;
 
@@ -40,8 +44,11 @@ class ThemePreviewFrame extends StatelessWidget {
       ThemePreviewScreen.feed => const _FeedPreview(),
       ThemePreviewScreen.chat => const _ChatPreview(),
       ThemePreviewScreen.shop => const _ShopPreview(),
+      ThemePreviewScreen.group => const _GroupPreview(),
       ThemePreviewScreen.profile => const _ProfilePreview(),
       ThemePreviewScreen.activity => const _ActivityPreview(),
+      ThemePreviewScreen.settings => const _SettingsPreview(),
+      ThemePreviewScreen.components => const _ComponentsPreview(),
     };
 
     return Semantics(
@@ -387,13 +394,17 @@ class _FeedPreview extends StatelessWidget {
               height: 38,
               child: Padding(
                 padding: EdgeInsets.only(left: 14),
-                child: Row(
-                  children: [
-                    _Pill('ทั้งหมด', selected: true),
-                    _Pill('ทั่วไป'),
-                    _Pill('ถาม-ตอบ'),
-                    _Pill('ข่าวสาร'),
-                  ],
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: NeverScrollableScrollPhysics(),
+                  child: Row(
+                    children: [
+                      _Pill('ทั้งหมด', selected: true),
+                      _Pill('ทั่วไป'),
+                      _Pill('ถาม-ตอบ'),
+                      _Pill('ข่าวสาร'),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -431,10 +442,12 @@ class _FeedPreview extends StatelessWidget {
               color: AppColors.primary,
               borderRadius: AppShapes.circular(18),
             ),
-            child: Icon(
-              Icons.add_rounded,
-              color: AppColors.onPrimary,
-              size: 30,
+            child: Center(
+              child: ThemedIcon(
+                ThemeSlot.compose,
+                color: AppColors.onPrimary,
+                size: 30,
+              ),
             ),
           ),
         ),
@@ -473,7 +486,7 @@ class _ChatPreviewState extends State<_ChatPreview> {
           padding: const EdgeInsets.fromLTRB(10, 22, 10, 10),
           child: Row(
             children: [
-              Icon(Icons.arrow_back_rounded, color: AppColors.navy),
+              ThemedIcon(ThemeSlot.back, color: AppColors.navy),
               const SizedBox(width: 10),
               CircleAvatar(
                 radius: 18,
@@ -600,11 +613,15 @@ class _ShopPreview extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.search_rounded, color: AppColors.muted),
+                  ThemedIcon(ThemeSlot.search, color: AppColors.muted),
                   const SizedBox(width: 8),
-                  Text(
-                    'ค้นหาสินค้าหรือร้านค้า',
-                    style: TextStyle(color: AppColors.muted),
+                  Expanded(
+                    child: Text(
+                      'ค้นหาสินค้าหรือร้านค้า',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: AppColors.muted),
+                    ),
                   ),
                 ],
               ),
@@ -613,12 +630,16 @@ class _ShopPreview extends StatelessWidget {
               height: 38,
               child: Padding(
                 padding: EdgeInsets.only(left: 14),
-                child: Row(
-                  children: [
-                    _Pill('ทั้งหมด', selected: true),
-                    _Pill('อาหาร'),
-                    _Pill('ผักผลไม้'),
-                  ],
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: NeverScrollableScrollPhysics(),
+                  child: Row(
+                    children: [
+                      _Pill('ทั้งหมด', selected: true),
+                      _Pill('อาหาร'),
+                      _Pill('ผักผลไม้'),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -679,7 +700,7 @@ class _ProfilePreview extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(10, 22, 10, 4),
           child: Row(
             children: [
-              Icon(Icons.arrow_back_rounded, color: AppColors.navy),
+              ThemedIcon(ThemeSlot.back, color: AppColors.navy),
               const SizedBox(width: 12),
               Text(
                 'โปรไฟล์',
@@ -880,12 +901,16 @@ class _ActivityPreview extends StatelessWidget {
               height: 38,
               child: Padding(
                 padding: EdgeInsets.only(left: 14),
-                child: Row(
-                  children: [
-                    _Pill('ทั้งหมด', selected: true),
-                    _Pill('วันนี้'),
-                    _Pill('เลยกำหนด'),
-                  ],
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: NeverScrollableScrollPhysics(),
+                  child: Row(
+                    children: [
+                      _Pill('ทั้งหมด', selected: true),
+                      _Pill('วันนี้'),
+                      _Pill('เลยกำหนด'),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -931,6 +956,582 @@ class _ActivityPreview extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+// =======================================================
+// กลุ่ม (การ์ดกลุ่ม + สมาชิก + โพสต์ในกลุ่ม)
+// =======================================================
+
+class _GroupPreview extends StatelessWidget {
+  const _GroupPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        const Positioned.fill(child: ThemeBackdrop()),
+        const Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 170,
+          child: ThemeHeaderArt(),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const _PreviewHeader(title: 'กลุ่มสมาชิก'),
+            Container(
+              margin: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+              padding: const EdgeInsets.all(16),
+              decoration: AppDecorations.card(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: AppColors.softPrimary,
+                          borderRadius: AppShapes.circular(16),
+                        ),
+                        child: Center(
+                          child: ThemedIcon(
+                            ThemeSlot.group,
+                            color: AppColors.primary,
+                            size: 26,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'บ้านสุขใจ',
+                              style: TextStyle(
+                                color: AppColors.navy,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              'สมาชิก 5 คน • ใช้งานอยู่ 3 คน',
+                              style: TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      for (final (String letter, double shade) in const [
+                        ('แ', 0.0),
+                        ('พ', 0.45),
+                        ('ล', 0.85),
+                      ])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: CircleAvatar(
+                            radius: 17,
+                            backgroundColor: Color.lerp(
+                              AppColors.softPrimary,
+                              AppColors.primary,
+                              shade,
+                            ),
+                            child: Text(
+                              letter,
+                              style: TextStyle(
+                                color: shade > 0.5
+                                    ? AppColors.onPrimary
+                                    : AppColors.primary,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                      const Spacer(),
+                      Flexible(
+                        child: OutlinedButton(
+                          onPressed: _noop,
+                          child: const Text(
+                            'เชิญสมาชิก',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(
+              height: 38,
+              child: Padding(
+                padding: EdgeInsets.only(left: 14),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: NeverScrollableScrollPhysics(),
+                  child: Row(
+                    children: [
+                      _Pill('โพสต์', selected: true),
+                      _Pill('สมาชิก'),
+                      _Pill('อัลบั้ม'),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Expanded(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 14),
+                child: Column(
+                  children: [
+                    _MockPost(
+                      name: 'พ่อ',
+                      meta: 'กลุ่ม • 10 นาทีที่แล้ว',
+                      text: 'เย็นนี้กินข้าวบ้านยายนะ ใครถึงก่อนช่วยจองโต๊ะด้วย',
+                      image: true,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const _PreviewNav(selected: 2),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+// =======================================================
+// ตั้งค่า (สวิตช์ / ปุ่มเลือกโหมดสี / แถวเมนู ของจริง)
+// =======================================================
+
+class _SettingsPreview extends StatelessWidget {
+  const _SettingsPreview();
+
+  Widget section(String title) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
+    child: Text(
+      title,
+      style: TextStyle(
+        color: AppColors.muted,
+        fontSize: 12.5,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+  );
+
+  Widget row(Widget icon, String title, {String? subtitle, Widget? trailing}) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 9, 8, 9),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Center(child: icon),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: AppColors.navy,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle,
+                    style: TextStyle(color: AppColors.muted, fontSize: 12),
+                  ),
+              ],
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget themed(ThemeSlot slot) =>
+        ThemedIcon(slot, color: AppColors.primary, size: 20);
+
+    Widget toggle(bool value) => Switch(value: value, onChanged: (_) {});
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _BackHeader('ตั้งค่า'),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                section('การแสดงผล'),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                  decoration: AppDecorations.card(radius: 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'โหมดสี (ฟรี)',
+                        style: TextStyle(
+                          color: AppColors.navy,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<int>(
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment(value: 0, label: Text('สว่าง')),
+                            ButtonSegment(value: 1, label: Text('มืด')),
+                            ButtonSegment(value: 2, label: Text('ตามเครื่อง')),
+                          ],
+                          selected: {AppColors.isDark ? 1 : 0},
+                          onSelectionChanged: (_) {},
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  decoration: AppDecorations.card(radius: 18),
+                  child: row(
+                    Icon(
+                      Icons.palette_outlined,
+                      color: AppColors.primary,
+                      size: 20,
+                    ),
+                    'ธีมและการตกแต่ง',
+                    subtitle: AppTheming.effective.name,
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ),
+                section('การแจ้งเตือน'),
+                Container(
+                  decoration: AppDecorations.card(radius: 18),
+                  child: Column(
+                    children: [
+                      row(
+                        themed(ThemeSlot.bell),
+                        'แจ้งเตือนในแอป',
+                        trailing: toggle(true),
+                      ),
+                      Divider(height: 1, color: AppColors.border),
+                      row(
+                        themed(ThemeSlot.chat),
+                        'ข้อความแชทใหม่',
+                        trailing: toggle(true),
+                      ),
+                    ],
+                  ),
+                ),
+                section('ตำแหน่งและกลุ่ม'),
+                Container(
+                  decoration: AppDecorations.card(radius: 18),
+                  child: Column(
+                    children: [
+                      row(
+                        themed(ThemeSlot.map),
+                        'แชร์ตำแหน่งกับกลุ่ม',
+                        subtitle: 'สมาชิกในกลุ่มเห็นตำแหน่งของคุณ',
+                        trailing: toggle(false),
+                      ),
+                      Divider(height: 1, color: AppColors.border),
+                      row(
+                        themed(ThemeSlot.group),
+                        'กลุ่มของฉัน',
+                        trailing: Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// =======================================================
+// ชิ้นส่วนของธีม: พื้นหลัง ฟองแชท ปุ่ม แท็บ การ์ด แถบล่าง ภาพประกอบ ไอคอน
+// =======================================================
+
+class _ComponentsPreview extends StatelessWidget {
+  const _ComponentsPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    final TextStyle label = TextStyle(
+      color: AppColors.muted,
+      fontSize: 12.5,
+      fontWeight: FontWeight.w800,
+    );
+
+    Widget tile(Widget child) => Expanded(
+      child: ClipRRect(
+        borderRadius: AppShapes.circular(18),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.background,
+            border: Border.all(color: AppColors.border),
+            borderRadius: AppShapes.circular(18),
+          ),
+          child: child,
+        ),
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _BackHeader('ชิ้นส่วนของธีม'),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('พื้นหลังหน้า • พื้นหลังแชท', style: label),
+                const SizedBox(height: 6),
+                SizedBox(
+                  height: 176,
+                  child: Row(
+                    children: [
+                      tile(
+                        Stack(
+                          children: [
+                            const Positioned.fill(
+                              child: ThemeBackdrop(
+                                alignment: Alignment.bottomCenter,
+                              ),
+                            ),
+                            Positioned(
+                              left: 10,
+                              right: 10,
+                              top: 12,
+                              child: Container(
+                                height: 44,
+                                decoration: AppDecorations.card(radius: 14),
+                              ),
+                            ),
+                            Positioned(
+                              left: 10,
+                              right: 10,
+                              top: 64,
+                              child: Container(
+                                height: 44,
+                                decoration: AppDecorations.card(radius: 14),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      tile(
+                        Stack(
+                          children: [
+                            const Positioned.fill(
+                              child: ThemedChatBackground(custom: null),
+                            ),
+                            ListView(
+                              physics: const NeverScrollableScrollPhysics(),
+                              padding: const EdgeInsets.all(8),
+                              children: const [
+                                ChatBubble(
+                                  mine: false,
+                                  body: 'สวัสดีจ้า',
+                                  semanticsLabel: '',
+                                  footer: '09:12',
+                                  endOfRun: true,
+                                ),
+                                SizedBox(height: 6),
+                                ChatBubble(
+                                  mine: true,
+                                  body: 'ไปกันเลย',
+                                  semanticsLabel: '',
+                                  footer: '09:13',
+                                  footerIcon: Icons.done_all_rounded,
+                                  endOfRun: true,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text('ปุ่ม • แท็บ', style: label),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: _noop,
+                        child: const Text('ใช้งาน'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _noop,
+                        child: const Text('ลองธีม'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                      onPressed: _noop,
+                      icon: const ThemedIcon(ThemeSlot.send),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                const SizedBox(
+                  height: 38,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    physics: NeverScrollableScrollPhysics(),
+                    child: Row(
+                      children: [
+                        _Pill('ทั้งหมด', selected: true),
+                        _Pill('ทั่วไป'),
+                        _Pill('ข่าวสาร'),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text('ไอคอน • ภาพประกอบ', style: label),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+                  decoration: AppDecorations.card(radius: 18),
+                  child: Column(
+                    children: [
+                      Wrap(
+                        spacing: 14,
+                        runSpacing: 10,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          for (final ThemeSlot slot in ThemeSlot.values)
+                            ThemedIcon(
+                              slot,
+                              color: AppColors.primary,
+                              size: 22,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ThemeEmptyArt(
+                              height: 74,
+                              fallback: SizedBox(
+                                height: 74,
+                                child: Icon(
+                                  Icons.inbox_outlined,
+                                  color: AppColors.primary,
+                                  size: 40,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: ThemeLoadingArt(
+                              height: 74,
+                              fallback: SizedBox(
+                                height: 74,
+                                child: Icon(
+                                  Icons.hourglass_empty_rounded,
+                                  color: AppColors.primary,
+                                  size: 36,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const _PreviewNav(selected: 0),
+      ],
+    );
+  }
+}
+
+// หัวหน้าย่อย: ปุ่มย้อนกลับ (ไอคอนตามธีม) + ชื่อหน้า
+class _BackHeader extends StatelessWidget {
+  final String title;
+
+  const _BackHeader(this.title);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 22, 10, 4),
+      child: Row(
+        children: [
+          ThemedIcon(ThemeSlot.back, color: AppColors.navy),
+          const SizedBox(width: 12),
+          Text(
+            title,
+            style: TextStyle(
+              color: AppColors.navy,
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

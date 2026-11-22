@@ -8,7 +8,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 // ธีมในร้านธีม (ข้อมูลตั้งต้นจาก resources/themes/catalog.json ผ่าน themes:sync)
 class Theme extends Model
 {
-    public const CATEGORIES = ['simple', 'nature', 'dark'];
+    // หมวดในร้าน (โหมดสว่าง/มืดเป็นการตั้งค่าฟรี ไม่ใช่หมวดสินค้า)
+    public const STORE_CATEGORIES = ['cartoon', 'anime', 'game', 'fantasy', 'cute', 'nature'];
+
+    // default = ธีมฟรีในแอป / simple, dark = หมวดเดิมของธีมที่เลิกขายแล้ว (ยังใช้ได้ใน "ธีมของฉัน")
+    public const CATEGORIES = ['default', 'cartoon', 'anime', 'game', 'fantasy', 'cute', 'nature', 'simple', 'dark'];
+
+    // active = ขายในร้าน / retired = ซ่อนจากร้าน แต่ผู้ที่มีสิทธิ์ยังใช้ได้
+    public const STATUSES = ['active', 'retired'];
+
+    public const SCREENS = ['feed', 'chat', 'shop', 'group', 'profile', 'activity', 'settings', 'components'];
 
     protected $fillable = [
         'slug',
@@ -25,6 +34,9 @@ class Theme extends Model
         'current_version',
         'sort_order',
         'status',
+        'featured',
+        'style',
+        'released_at',
     ];
 
     protected function casts(): array
@@ -36,6 +48,8 @@ class Theme extends Model
             'changes' => 'array',
             'previews' => 'array',
             'swatch' => 'array',
+            'featured' => 'boolean',
+            'released_at' => 'date',
         ];
     }
 

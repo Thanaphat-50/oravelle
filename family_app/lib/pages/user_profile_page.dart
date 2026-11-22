@@ -6,9 +6,11 @@ import '../services/post_service.dart';
 import '../services/profile_service.dart';
 import '../services/social_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_spec.dart';
+import '../theme/themed_widgets.dart';
 import '../widgets/community_sheets.dart';
-import '../widgets/profile_intro.dart';
 import '../widgets/photo_viewer.dart';
+import '../widgets/profile_intro.dart';
 import '../widgets/user_avatar.dart';
 import 'chat_room_page.dart';
 import 'edit_profile_page.dart';
@@ -689,10 +691,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
                     if (canChat)
                       FilledButton.tonalIcon(
                         onPressed: isBusy ? null : openChat,
-                        icon: const Icon(
-                          Icons.chat_bubble_outline_rounded,
-                          size: 18,
-                        ),
+                        icon: const ThemedIcon(ThemeSlot.chat, size: 18),
                         label: const Text('ส่งข้อความ'),
                       ),
                     ?buildFamilyInviteButton(),

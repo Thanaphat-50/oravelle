@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../theme/theme_spec.dart';
+import '../theme/themed_widgets.dart';
+
 // =======================================================
 // ตัวอย่างรูปจากกล้องก่อนส่ง
 // คืนค่า: null = ยกเลิก / 'retake' = ถ่ายใหม่ / {'caption': ...} = ส่ง
@@ -92,7 +95,7 @@ class _ChatPhotoPreviewPageState extends State<ChatPhotoPreviewPage> {
                     tooltip: 'ส่งรูป',
                     onPressed: () =>
                         Navigator.of(context).pop({'caption': caption.text}),
-                    icon: const Icon(Icons.send_rounded),
+                    icon: const ThemedIcon(ThemeSlot.send),
                   ),
                 ],
               ),

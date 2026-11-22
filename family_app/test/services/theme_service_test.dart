@@ -272,4 +272,191 @@ void main() {
       expect(AppTheming.active.isFree, isTrue);
     },
   );
+
+  // =====================================================
+  // ร้านรอบ 2
+  // =====================================================
+
+  MockClient online({bool Function()? owned}) => MockClient((request) async {
+    if (request.url.path.endsWith('/themes')) {
+      return http.Response(
+        jsonEncode(catalogJson(owned: owned?.call() ?? true)),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    }
+
+    if (request.url.path.endsWith('/pack')) {
+      return http.Response(
+        jsonEncode({'status': true, 'pack': manifest()}),
+        200,
+      );
+    }
+
+    return http.Response.bytes(png, 200);
+  });
+
+  MockClient offline() =>
+      MockClient((request) async => throw const SocketException('offline'));
+
+  test('store listing reads screens, icons and status from the catalog', () {
+    final ThemeListing theme = ThemeListing.fromJson({
+      'slug': 'magic-sword',
+      'name': 'Magic Sword',
+      'description': 'ดาบและโล่',
+      'category': 'fantasy',
+      'is_free': false,
+      'owned': false,
+      'style': 'ผจญภัยในปราสาท',
+      'featured': true,
+      'released_at': '2026-11-17',
+      'cover_url': 'https://x/cover',
+      'screens': {
+        'light': [
+          {'name': 'feed', 'url': 'https://x/feed'},
+        ],
+        'dark': [],
+      },
+      'icon_previews': [
+        {'slot': 'back', 'url': 'https://x/icon_back'},
+        {'slot': 'broken'},
+      ],
+    });
+
+    expect(theme.featured, isTrue);
+    expect(theme.retired, isFalse);
+    expect(theme.releasedAt, DateTime(2026, 11, 17));
+    expect(theme.iconPreviews, {'back': 'https://x/icon_back'});
+    expect(theme.coverUrl, 'https://x/cover');
+
+    // ไม่มีภาพโหมดมืด → ใช้ภาพที่มี
+    expect(theme.screens(Brightness.dark).single.url, 'https://x/feed');
+    expect(theme.thumbnail(Brightness.light), 'https://x/feed');
+
+    // ค้นหา: ชื่อ (ไม่สนตัวพิมพ์) / แนวทาง / ชื่อหมวดภาษาไทย
+    expect(theme.matches('magic'), isTrue);
+    expect(theme.matches('ปราสาท'), isTrue);
+    expect(theme.matches('แฟนตาซี'), isTrue);
+    expect(theme.matches('แมว'), isFalse);
+
+    // เซิร์ฟเวอร์รุ่นก่อนส่งแค่ previews (โหมดสว่าง)
+    final ThemeListing old = ThemeListing.fromJson({
+      'slug': 'ocean-blue',
+      'name': 'Ocean Blue',
+      'previews': [
+        {'name': 'feed', 'url': 'https://x/old'},
+      ],
+    });
+
+    expect(old.screensLight.single.url, 'https://x/old');
+    expect(old.screensDark, isEmpty);
+  });
+
+  test('downloaded flag is true only while the whole pack is stored', () async {
+    final ThemeListing theme = ThemeListing.fromJson(
+      catalogJson(owned: true)['themes'][1],
+    );
+
+    expect(await ThemeService.isDownloaded(theme), isFalse);
+
+    await http.runWithClient(() => ThemeService.ensurePack(theme), online);
+
+    expect(await ThemeService.isDownloaded(theme), isTrue);
+
+    // ไฟล์ภาพหาย (เช่น ถูกล้างพื้นที่) → ถือว่ายังไม่มี ต้องดาวน์โหลดใหม่
+    File('${root.path}/themes/u7/packs/ocean-blue/v1/bg_light.png')
+        .deleteSync();
+
+    expect(await ThemeService.isDownloaded(theme), isFalse);
+  });
+
+  test('themes and icon choices never carry over to another account', () async {
+    bool owned = true;
+
+    await http.runWithClient(() async {
+      await ThemeService.restoreForCurrentUser();
+      await ThemeService.use(ThemeService.catalog.value!.bySlug('ocean-blue')!);
+      await ThemeService.setStandardIcons(true);
+
+      expect(AppTheming.active.id, 'ocean-blue');
+      expect(AppTheming.useStandardIcons, isTrue);
+
+      // ออกจากระบบ → อีกบัญชีเข้าในเครื่องเดียวกัน
+      ThemeService.signedOut();
+      AuthService.currentUserId = 8;
+      owned = false;
+      await ThemeService.restoreForCurrentUser();
+
+      expect(AppTheming.active.isFree, isTrue);
+      expect(AppTheming.useStandardIcons, isFalse);
+      expect(ThemeService.catalog.value!.bySlug('ocean-blue')!.owned, isFalse);
+
+      // กลับบัญชีเดิม → ธีมและตัวเลือกของบัญชีนั้นกลับมา (ไม่ต้องซื้อหรือโหลดใหม่)
+      ThemeService.signedOut();
+      AuthService.currentUserId = 7;
+      owned = true;
+      await ThemeService.restoreForCurrentUser();
+
+      expect(AppTheming.active.id, 'ocean-blue');
+      expect(AppTheming.useStandardIcons, isTrue);
+    }, () => online(owned: () => owned));
+  });
+
+  test('app closed mid-download leaves no half theme and offline keeps the stored theme', () async {
+    // ดาวน์โหลดค้างจากการปิดแอปกลางทาง
+    final Directory partial = Directory(
+      '${root.path}/themes/u7/packs/ocean-blue/.tmp-42',
+    )..createSync(recursive: true);
+    File('${partial.path}/bg_light.png').writeAsBytesSync([1, 2, 3]);
+
+    await http.runWithClient(ThemeService.restoreForCurrentUser, offline);
+
+    expect(partial.existsSync(), isFalse);
+    expect(AppTheming.active.isFree, isTrue);
+
+    // ดาวน์โหลดครบแล้วใช้งาน → ปิดแอป → เปิดใหม่ตอนออฟไลน์ → ใช้ธีมเดิมต่อได้
+    await http.runWithClient(() async {
+      final ThemeCatalog catalog = await ThemeService.refreshCatalog();
+
+      await ThemeService.use(catalog.bySlug('ocean-blue')!);
+    }, online);
+
+    ThemeService.signedOut();
+    expect(AppTheming.active.isFree, isTrue);
+
+    await http.runWithClient(ThemeService.restoreForCurrentUser, offline);
+
+    expect(AppTheming.active.id, 'ocean-blue');
+  });
+
+  test('trial light/dark choice only applies while trying a theme', () {
+    AppTheming.setTrialBrightness(Brightness.dark);
+    expect(AppTheming.trialBrightness, isNull);
+
+    AppTheming.startTrial(AppThemeSpec.fromManifest(manifest(), '/x'));
+    expect(AppTheming.trialBrightness, isNull);
+
+    AppTheming.setTrialBrightness(Brightness.dark);
+    expect(AppTheming.trialBrightness, Brightness.dark);
+
+    AppTheming.endTrial();
+    expect(AppTheming.trialBrightness, isNull);
+    expect(AppTheming.effective.isFree, isTrue);
+  });
+
+  test('reverting to the free theme keeps purchases', () async {
+    await http.runWithClient(() async {
+      final ThemeCatalog catalog = await ThemeService.refreshCatalog();
+
+      await ThemeService.use(catalog.bySlug('ocean-blue')!);
+      await ThemeService.useDefault();
+
+      expect(AppTheming.active.isFree, isTrue);
+      expect(ThemeService.catalog.value!.bySlug('ocean-blue')!.owned, isTrue);
+      expect(
+        await ThemeService.isDownloaded(catalog.bySlug('ocean-blue')!),
+        isTrue,
+      );
+    }, online);
+  });
 }

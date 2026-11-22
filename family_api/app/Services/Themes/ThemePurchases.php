@@ -247,7 +247,9 @@ class ThemePurchases
             return;
         }
 
-        if ($entitlement->revoked_at !== null || $entitlement->purchase_id === null) {
+        // สิทธิ์ถูกเพิกถอน / ไม่มีธุรกรรม / เดิมเป็นสิทธิ์จากการซื้อจำลอง แล้วซื้อจริงภายหลัง → ผูกกับการซื้อครั้งนี้
+        if ($entitlement->revoked_at !== null || $entitlement->purchase_id === null
+            || ($entitlement->source === 'test' && $source !== 'test')) {
             $entitlement->update([
                 'purchase_id' => $purchase->id,
                 'source' => $source,
@@ -407,15 +409,25 @@ class ThemePurchases
     // ข้อมูลส่งให้แอป
     // =====================================================
 
+    // สิทธิ์ที่ใช้ได้จริงตอนนี้: ยังไม่ถูกเพิกถอน และสิทธิ์จากการซื้อจำลองนับเฉพาะตอนเปิดโหมดทดสอบ
+    // (ซื้อจำลองไม่กลายเป็นสิทธิ์จริงอัตโนมัติ — ปิดโหมดทดสอบ / production แล้วไม่นับ)
+    public function usable(?ThemeEntitlement $entitlement): bool
+    {
+        return $entitlement !== null
+            && $entitlement->revoked_at === null
+            && ($entitlement->source !== 'test' || $this->test->enabled());
+    }
+
     public function entitlementPayload(ThemeEntitlement $entitlement): array
     {
         return [
             'theme' => $entitlement->theme?->slug,
             'source' => $entitlement->source,
+            'simulated' => $entitlement->source === 'test',
             'granted_at' => $entitlement->granted_at?->toIso8601String(),
             'revoked_at' => $entitlement->revoked_at?->toIso8601String(),
             'revoke_reason' => $entitlement->revoke_reason,
-            'active' => $entitlement->revoked_at === null,
+            'active' => $this->usable($entitlement),
         ];
     }
 

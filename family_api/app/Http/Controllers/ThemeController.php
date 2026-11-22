@@ -25,6 +25,16 @@ class ThemeController extends Controller
     {
     }
 
+    private function usable(?ThemeEntitlement $entitlement): bool
+    {
+        return $this->purchases->usable($entitlement);
+    }
+
+    private function previewUrl(string $slug, string $name): string
+    {
+        return route('themes.preview', ['slug' => $slug, 'name' => $name]);
+    }
+
     // GET /api/themes — แค็ตตาล็อก + สิทธิ์ของบัญชีนี้ + ช่องทางซื้อที่เปิดอยู่
     public function index(Request $request): JsonResponse
     {
@@ -34,14 +44,18 @@ class ThemeController extends Controller
 
         $entitlements = ThemeEntitlement::query()->where('user_id', $user->id)->get()->keyBy('theme_id');
 
+        // ร้าน: ธีมที่ขายอยู่ / ธีมที่เลิกขายแล้วแสดงเฉพาะคนที่มีสิทธิ์ (ใช้ต่อได้ใน "ธีมของฉัน")
         $themes = Theme::query()
-            ->where('status', 'active')
             ->with(['products', 'versions'])
             ->orderBy('sort_order')
             ->get()
+            ->filter(fn (Theme $theme) => $theme->status === 'active'
+                || ($theme->status === 'retired' && $this->usable($entitlements->get($theme->id))))
+            ->values()
             ->map(function (Theme $theme) use ($entitlements, $provider) {
                 $version = $theme->versions->firstWhere('version', $theme->current_version);
                 $entitlement = $entitlements->get($theme->id);
+                $names = $theme->previews ?? [];
 
                 return [
                     'slug' => $theme->slug,
@@ -53,19 +67,41 @@ class ThemeController extends Controller
                     'supports_dark' => $theme->supports_dark,
                     'changes' => $theme->changes ?? [],
                     'swatch' => $theme->swatch ?? [],
-                    'previews' => collect($theme->previews ?? [])->map(fn (string $name) => [
-                        'name' => $name,
-                        'url' => route('themes.preview', ['slug' => $theme->slug, 'name' => $name]),
-                    ])->values(),
+                    'style' => $theme->style,
+                    'featured' => $theme->featured,
+                    'retired' => $theme->status === 'retired',
+                    'released_at' => $theme->released_at?->toDateString(),
+                    'cover_url' => in_array('cover', $names, true) ? $this->previewUrl($theme->slug, 'cover') : null,
+                    // ภาพหน้าจอจริงจากหน้าลองธีม แยกสว่าง/มืด
+                    'screens' => collect(['light' => '', 'dark' => '_dark'])->map(fn (string $suffix) => collect(Theme::SCREENS)
+                        ->filter(fn (string $screen) => in_array($screen . $suffix, $names, true))
+                        ->map(fn (string $screen) => [
+                            'name' => $screen,
+                            'url' => $this->previewUrl($theme->slug, $screen . $suffix),
+                        ])->values()),
+                    // ไอคอนตามหน้าที่ (ภาพขาวพื้นใส แอประบายสีเอง)
+                    'icon_previews' => collect($names)
+                        ->filter(fn (string $name) => str_starts_with($name, 'icon_'))
+                        ->map(fn (string $name) => [
+                            'slot' => substr($name, 5),
+                            'url' => $this->previewUrl($theme->slug, $name),
+                        ])->values(),
+                    // รายการเดิม (แอปรุ่นก่อน): ภาพโหมดสว่าง
+                    'previews' => collect(Theme::SCREENS)
+                        ->filter(fn (string $screen) => in_array($screen, $names, true))
+                        ->map(fn (string $screen) => [
+                            'name' => $screen,
+                            'url' => $this->previewUrl($theme->slug, $screen),
+                        ])->values(),
                     'version' => $version?->version,
                     'min_app_build' => $version?->min_app_build,
                     'pack_bytes' => $version?->total_bytes,
                     'product_id' => $provider ? $theme->productId($provider) : null,
                     // ราคาเฉพาะโหมดทดสอบ (ของจริงแสดงราคาจาก Google Play)
-                    'test_price' => $provider === 'test' && !$theme->is_free && $theme->target_price_thb
+                    'test_price' => $provider === 'test' && !$theme->is_free && $theme->status === 'active' && $theme->target_price_thb
                         ? ['amount' => $theme->target_price_thb, 'currency' => 'THB', 'formatted' => '฿' . $theme->target_price_thb]
                         : null,
-                    'owned' => $theme->is_free || ($entitlement?->revoked_at === null && $entitlement !== null),
+                    'owned' => $theme->is_free || $this->usable($entitlement),
                     'entitlement' => $entitlement ? $this->purchases->entitlementPayload($entitlement) : null,
                 ];
             });
@@ -102,7 +138,13 @@ class ThemeController extends Controller
     {
         $purpose = $request->query('purpose') === 'trial' ? 'trial' : 'use';
 
-        if ($theme->status !== 'active') {
+        $owned = $theme->is_free || $this->usable(ThemeEntitlement::query()
+            ->where('user_id', $request->user()->id)
+            ->where('theme_id', $theme->id)
+            ->first());
+
+        // ธีมที่เลิกขาย: ดาวน์โหลดได้เฉพาะคนที่มีสิทธิ์
+        if ($theme->status !== 'active' && !$owned) {
             abort(404);
         }
 
@@ -116,7 +158,7 @@ class ThemeController extends Controller
             ], 422);
         }
 
-        if ($purpose === 'use' && !$theme->is_free && !$this->owns($request->user()->id, $theme)) {
+        if ($purpose === 'use' && !$owned) {
             return response()->json([
                 'status' => false,
                 'code' => 'not_owned',
@@ -206,7 +248,7 @@ class ThemeController extends Controller
 
         $productId = $theme->loadMissing('products')->productId('test');
 
-        if ($theme->is_free || $productId === null) {
+        if ($theme->is_free || $theme->status !== 'active' || $productId === null) {
             return response()->json(['status' => false, 'code' => 'not_for_sale', 'message' => 'ธีมนี้ไม่ได้ขาย'], 422);
         }
 
@@ -248,18 +290,9 @@ class ThemeController extends Controller
         }
 
         return response()->file($file, [
-            'Content-Type' => 'image/webp',
+            'Content-Type' => str_ends_with($file, '.png') ? 'image/png' : 'image/webp',
             'Cache-Control' => 'public, max-age=86400',
             'X-Content-Type-Options' => 'nosniff',
         ]);
-    }
-
-    private function owns(int $userId, Theme $theme): bool
-    {
-        return ThemeEntitlement::query()
-            ->where('user_id', $userId)
-            ->where('theme_id', $theme->id)
-            ->whereNull('revoked_at')
-            ->exists();
     }
 }

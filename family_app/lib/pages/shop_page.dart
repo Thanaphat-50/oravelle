@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../data/market_data.dart';
 import '../services/market_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_spec.dart';
+import '../theme/themed_widgets.dart';
 import '../widgets/featured_shops_banner.dart';
 import '../widgets/market_widgets.dart';
 import '../widgets/post_categories.dart';
@@ -282,7 +284,7 @@ class _ShopPageState extends State<ShopPage> {
       onSubmitted: submitSearch,
       decoration: InputDecoration(
         hintText: 'ค้นหาสินค้าหรือร้านค้า',
-        prefixIcon: const Icon(Icons.search_rounded),
+        prefixIcon: const ThemedIcon(ThemeSlot.search),
         suffixIcon: ValueListenableBuilder<TextEditingValue>(
           valueListenable: searchController,
           builder: (context, value, child) {
